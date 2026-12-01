@@ -1,0 +1,1907 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Berkeley Eatery Toolkit</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one column tool page; header with language picker, sticky tabs for calculator, roadmap and resources. */
+:root{
+  --bg:#F3F5F1; --surface:#FFFFFF; --sunk:#E9EDE7; --ink:#18211C; --muted:#5A675F; --line:#D6DDD7;
+  --accent:#1D6A4C; --accent-ink:#FFFFFF; --accent-soft:#DFEEE6;
+  --est:#8A5A00; --est-soft:#FBEFD2;
+  --good:#1D7A4E; --warn:#A86A00; --bad:#B23E2A;
+  --rev:#1D6A4C; --cost:#B23E2A; --grid:#E3E8E4;
+  --f-display:"Bricolage Grotesque", "Segoe UI", "Noto Sans", system-ui, sans-serif;
+  --f-body:"Inter", "Segoe UI", "Noto Sans", system-ui, sans-serif;
+  --f-num:"JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111613; --surface:#18201B; --sunk:#202A24; --ink:#E6ECE8; --muted:#9BA9A1; --line:#2C3832;
+  --accent:#5CC499; --accent-ink:#0D1A14; --accent-soft:#1C3328;
+  --est:#E8B755; --est-soft:#3A2E12;
+  --good:#5CC499; --warn:#E8B755; --bad:#EE826C;
+  --rev:#5CC499; --cost:#EE826C; --grid:#26302A; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111613; --surface:#18201B; --sunk:#202A24; --ink:#E6ECE8; --muted:#9BA9A1; --line:#2C3832;
+  --accent:#5CC499; --accent-ink:#0D1A14; --accent-soft:#1C3328;
+  --est:#E8B755; --est-soft:#3A2E12;
+  --good:#5CC499; --warn:#E8B755; --bad:#EE826C;
+  --rev:#5CC499; --cost:#EE826C; --grid:#26302A; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.55}
+.wrap{max-width:1080px;margin:0 auto;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px))}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.2}
+h1{font-size:clamp(1.6rem,4vw,2.2rem);font-weight:700}
+h2{font-size:1.35rem;font-weight:700}
+h3{font-size:1.05rem;font-weight:500}
+p{margin:0}
+.muted{color:var(--muted)}
+.num{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+
+header.top{padding-block:24px 12px}
+header.top .wrap{display:flex;flex-direction:column;gap:8px}
+.toprow{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+.eyebrow{font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.langpick{display:flex;align-items:center;gap:8px;font-size:.85rem;color:var(--muted)}
+.langpick select{width:auto;font-family:var(--f-body);padding:6px 10px}
+.est-note{display:flex;gap:10px;align-items:flex-start;background:var(--est-soft);color:var(--ink);border-radius:8px;padding:10px 12px;font-size:.88rem;max-width:780px}
+.tr-note{background:var(--accent-soft);color:var(--ink);border-radius:8px;padding:8px 12px;font-size:.85rem;max-width:780px}
+.pill{display:inline-block;font-size:.68rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:999px;white-space:nowrap}
+.pill.est{background:var(--est-soft);color:var(--est);border:1px solid color-mix(in srgb,var(--est) 35%,transparent)}
+.pill.res{background:var(--accent-soft);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent)}
+
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav.tabs .wrap{display:flex;gap:2px;overflow-x:auto}
+nav.tabs a{padding:12px 12px;color:var(--muted);text-decoration:none;font-weight:600;border-bottom:3px solid transparent;margin-bottom:-1px;white-space:nowrap}
+nav.tabs a[aria-current="page"]{color:var(--ink);border-color:var(--accent)}
+nav.tabs a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+
+main{padding-block:24px 64px}
+section.view{display:flex;flex-direction:column;gap:28px}
+.block{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.block-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px}
+.grid2{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:820px){.grid2{grid-template-columns:1fr}}
+
+.fields{display:flex;flex-direction:column;gap:10px}
+.field{display:grid;grid-template-columns:1fr 132px;align-items:center;gap:10px}
+.field label{font-size:.9rem}
+.field label small{display:block;color:var(--muted);font-size:.76rem}
+.money{position:relative}
+.money span{position:absolute;inset-inline-start:10px;top:50%;transform:translateY(-50%);color:var(--muted);font-family:var(--f-num);font-size:.9rem;pointer-events:none}
+.money.pct span{inset-inline-start:auto;inset-inline-end:10px}
+input[type=number],input[type=text],select{width:100%;font:inherit;font-family:var(--f-num);font-size:.92rem;padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink)}
+input[type=number]{direction:ltr}
+input[type=text],select{font-family:var(--f-body)}
+.money input{padding-inline-start:22px}
+.money.pct input{padding-inline-start:10px;padding-inline-end:24px}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.sub{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;padding-top:6px;border-top:1px dashed var(--line)}
+.sub:first-child{border-top:0;padding-top:0}
+
+button{font:inherit;cursor:pointer;border-radius:7px}
+.btn{background:transparent;border:1px solid var(--line);color:var(--ink);padding:6px 12px;font-size:.85rem;font-weight:500}
+.btn:hover{background:var(--sunk)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn:disabled:hover{background:transparent}
+
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+@media (max-width:640px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{background:var(--surface);padding:14px;display:flex;flex-direction:column;gap:4px}
+.kpi .k{font-size:.78rem;color:var(--muted)}
+.kpi .v{font-family:var(--f-num);font-size:1.35rem;font-weight:600;font-variant-numeric:tabular-nums}
+.kpi .h{font-size:.76rem}
+.good{color:var(--good)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+
+.dollar{display:flex;height:30px;border-radius:6px;overflow:hidden;background:var(--sunk)}
+.dollar div{height:100%;min-width:0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.8rem}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-inline-end:6px;vertical-align:-1px}
+.c-food{background:#C9822B} .c-labor{background:#4F7CAC} .c-occ{background:#8A6FB0} .c-other{background:#8A9590} .c-fee{background:#C25A7A} .c-profit{background:var(--accent)} .c-loss{background:var(--bad)}
+
+.chart{width:100%;overflow-x:auto}
+.chart svg{display:block;width:100%;height:auto;min-width:420px}
+.chart text{fill:var(--muted);font-family:var(--f-num);font-size:11px}
+.chart .gridl{stroke:var(--grid);stroke-width:1}
+.chart .axis{stroke:var(--line);stroke-width:1}
+.chart .rev{stroke:var(--rev);stroke-width:2.5;fill:none}
+.chart .cost{stroke:var(--cost);stroke-width:2.5;fill:none}
+.chart .profitzone{fill:var(--accent);opacity:.10}
+.chart .losszone{fill:var(--bad);opacity:.08}
+.chart .be{stroke:var(--ink);stroke-dasharray:4 4;stroke-width:1}
+.chart .dot-be{fill:var(--surface);stroke:var(--ink);stroke-width:2}
+.chart .dot-now{fill:var(--accent);stroke:var(--surface);stroke-width:2}
+.chart .lbl{fill:var(--ink);font-family:var(--f-body);font-size:12px;font-weight:600}
+
+.slider-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.slider-row input[type=range]{flex:1 1 220px;accent-color:var(--accent)}
+.bigpct{font-family:var(--f-num);font-size:1.6rem;font-weight:600;min-width:5ch;direction:ltr}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{text-align:start;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:.74rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+td.r,th.r{text-align:end}
+.tablewrap{overflow-x:auto}
+.compare td:first-child{color:var(--muted)}
+.delta{font-size:.8rem;margin-inline-start:6px}
+.dishes input{min-width:70px}
+.dishes td:first-child input{min-width:150px}
+.badge{display:inline-block;font-size:.74rem;font-weight:600;padding:2px 8px;border-radius:999px;font-family:var(--f-body)}
+.badge.good{background:color-mix(in srgb,var(--good) 15%,transparent)}
+.badge.warn{background:color-mix(in srgb,var(--warn) 16%,transparent)}
+.badge.bad{background:color-mix(in srgb,var(--bad) 15%,transparent)}
+.x{border:0;background:transparent;color:var(--muted);font-size:1.1rem;padding:2px 8px}
+.x:hover{color:var(--bad)}
+.note{font-size:.8rem;color:var(--muted);max-width:78ch}
+
+/* roadmap */
+.rm-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+@media (max-width:820px){.rm-top{grid-template-columns:1fr}}
+.toggles{display:flex;flex-direction:column;gap:8px}
+.toggle{display:flex;gap:10px;align-items:flex-start;font-size:.9rem;cursor:pointer}
+.toggle input{margin-top:4px;accent-color:var(--accent);width:16px;height:16px;flex:none}
+.toggle small{display:block;color:var(--muted);font-size:.8rem}
+.progress{height:10px;background:var(--sunk);border-radius:999px;overflow:hidden}
+.progress div{height:100%;background:var(--accent);transition:width .3s}
+.totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:520px){.totals{grid-template-columns:1fr}}
+.totals .v{font-family:var(--f-num);font-weight:600;font-size:1.05rem}
+.totals .k{font-size:.78rem;color:var(--muted)}
+
+.risklegend{display:flex;flex-wrap:wrap;gap:8px}
+.risk{display:inline-flex;align-items:center;gap:6px;font-size:.72rem;font-weight:500;padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--ink);background:var(--surface);white-space:nowrap}
+.risk i{width:8px;height:8px;border-radius:50%;flex:none}
+button.risk{cursor:pointer;font-size:.82rem;padding:5px 12px}
+button.risk:hover{background:var(--sunk)}
+button.risk[aria-pressed="true"]{border-color:var(--ink);background:var(--sunk);font-weight:600}
+button.risk .ct{font-family:var(--f-num);color:var(--muted)}
+button.risk .fn{font-family:var(--f-num);color:var(--muted);font-size:.72rem}
+
+.journey{background:#2D3150;border-radius:16px;padding-block:22px 8px;padding-inline:clamp(6px,2vw,24px);display:flex;flex-direction:column;gap:4px}
+.journey-title{display:flex;align-items:center;gap:14px;justify-content:center}
+.journey-title h2{color:#FFFFFF;letter-spacing:.07em;text-transform:uppercase;font-size:clamp(1.05rem,3vw,1.6rem);white-space:nowrap}
+.journey-title span{flex:1;max-width:170px;height:4px;border-radius:2px;background:#F7B500;position:relative}
+.journey-title span::after{content:"";position:absolute;width:13px;height:13px;border-radius:50%;background:#F7B500;top:-4.5px}
+.journey-title .l::after{right:0}.journey-title .r::after{left:0}
+.journey svg{display:block;width:100%;height:auto}
+.journey svg text{font-family:var(--f-display)}
+.journey .node{cursor:pointer;outline:none}
+.journey .node .hov{opacity:0;transition:opacity .15s}
+.journey .node:hover .hov{opacity:1}
+.journey .node:focus-visible .focus{stroke:#FFFFFF}
+.journey-hint{text-align:center;color:#B8BDE0;font-size:.82rem;margin:0 0 10px}
+.panel-head{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.pnum{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-family:var(--f-num);font-weight:600;color:#1F2340;flex:none}
+.pnav{margin-inline-start:auto;display:flex;gap:8px}
+.panel-meta{font-size:.82rem;color:var(--muted)}
+.watch{background:var(--sunk);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;font-size:.9rem}
+.watch-h{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;font-weight:600;color:var(--accent)}
+.ev{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.ev li{border-inline-start:3px solid var(--accent);padding-inline-start:10px}
+.ev .src{display:block;font-size:.76rem;color:var(--muted)}
+.steps{display:flex;flex-direction:column;gap:8px}
+details.step{background:var(--surface);border:1px solid var(--line);border-radius:10px}
+details.step[open]{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+details.step summary{list-style:none;display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;padding:11px 14px;cursor:pointer}
+details.step summary::-webkit-details-marker{display:none}
+details.step summary input{width:18px;height:18px;accent-color:var(--accent);margin:0}
+.step-title{font-weight:500}
+.step.checked .step-title{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--line)}
+.chev{color:var(--muted);transition:transform .2s;font-size:.8rem}
+details[open] .chev{transform:rotate(90deg)}
+[dir="rtl"] .chev{transform:scaleX(-1)}
+[dir="rtl"] details[open] .chev{transform:rotate(90deg)}
+.step-meta{font-size:.78rem;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:2px}
+.step-risks{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.step-detail{padding-block:0 14px;padding-inline:46px 14px;display:flex;flex-direction:column;gap:8px;font-size:.9rem}
+.who{font-size:.82rem}
+.who b{font-weight:600}
+.tag-cond{font-size:.68rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--accent);background:var(--accent-soft);padding:1px 6px;border-radius:4px}
+details.step.dim{opacity:.38}
+
+/* resources */
+.recs{display:flex;flex-direction:column;gap:20px}
+.rec-head{display:flex;gap:14px;align-items:flex-start}
+.rec-num{width:36px;height:36px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-family:var(--f-num);font-weight:600;flex:none}
+.rec-why{font-size:.9rem;color:var(--muted);max-width:75ch;margin-top:4px}
+.res-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:10px}
+.res{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;background:var(--bg);min-width:0}
+.res h3{font-family:var(--f-body);font-size:.95rem;font-weight:600}
+.res p{font-size:.86rem;color:var(--muted);flex:1}
+.res a{font-size:.84rem;font-weight:600;color:var(--accent);text-decoration:none;align-self:flex-start}
+.res a:hover{text-decoration:underline}
+.res.tool{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 35%,var(--line))}
+
+@media (max-width:520px){.step-detail{padding-inline:14px}.field{grid-template-columns:1fr 118px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+footer{padding-block:0 40px;font-size:.8rem;color:var(--muted)}
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <div class="toprow">
+      <span class="eyebrow" data-i="eyebrow"></span>
+      <label class="langpick"><span data-i="langLabel"></span>
+        <select id="lang"></select></label>
+    </div>
+    <h1>Berkeley Eatery Toolkit</h1>
+    <p class="muted" style="max-width:70ch" data-i="intro"></p>
+    <div class="est-note"><span class="pill est" data-i="estPill"></span><span data-i="estNote"></span></div>
+    <div class="tr-note" id="trNote" hidden></div>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="Tools">
+  <div class="wrap">
+    <a href="#margins" id="tab-margins" data-i="tabMargins"></a>
+    <a href="#roadmap" id="tab-roadmap" data-i="tabRoadmap"></a>
+    <a href="#resources" id="tab-resources" data-i="tabRes"></a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+<!-- ============ MARGINS ============ -->
+<section class="view" id="view-margins">
+  <div class="grid2">
+    <div class="block">
+      <div class="block-head"><h2 data-i="yourMonth"></h2><button class="btn" id="resetMonth" type="button" data-i="resetSample"></button></div>
+      <div class="fields" id="monthFields">
+        <div class="sub" data-i="secSales"></div>
+        <div class="field"><label for="sales"><span data-i="sales"></span><small data-i="salesHint"></small></label><div class="money"><span>$</span><input type="number" id="sales" min="0" step="500"></div></div>
+        <div class="field"><label for="check" data-i="check"></label><div class="money"><span>$</span><input type="number" id="check" min="1" step="0.5"></div></div>
+        <div class="field"><label for="days" data-i="days"></label><div class="money pct"><input type="number" id="days" min="1" max="31" step="1"><span>#</span></div></div>
+        <div class="sub" data-i="secVar"></div>
+        <div class="field"><label for="food"><span data-i="food"></span><small data-i="foodHint"></small></label><div class="money"><span>$</span><input type="number" id="food" min="0" step="250"></div></div>
+        <div class="field"><label for="fees"><span data-i="fees"></span><small data-i="feesHint"></small></label><div class="money pct"><input type="number" id="fees" min="0" max="40" step="0.5"><span>%</span></div></div>
+        <div class="sub" data-i="secFixed"></div>
+        <div class="field"><label for="labor"><span data-i="labor"></span><small data-i="laborHint"></small></label><div class="money"><span>$</span><input type="number" id="labor" min="0" step="250"></div></div>
+        <div class="field"><label for="rent"><span data-i="rent"></span><small data-i="rentHint"></small></label><div class="money"><span>$</span><input type="number" id="rent" min="0" step="100"></div></div>
+        <div class="field"><label for="util"><span data-i="util"></span><small data-i="utilHint"></small></label><div class="money"><span>$</span><input type="number" id="util" min="0" step="50"></div></div>
+        <div class="field"><label for="other"><span data-i="other"></span><small data-i="otherHint"></small></label><div class="money"><span>$</span><input type="number" id="other" min="0" step="100"></div></div>
+      </div>
+      <p class="note" data-i="laborNote"></p>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:20px;min-width:0">
+      <div class="kpis" id="kpis"></div>
+      <div class="block">
+        <div class="block-head"><h3 data-i="dollarTitle"></h3><span class="muted" style="font-size:.8rem" data-i="dollarPer"></span></div>
+        <div class="dollar" id="dollarBar" role="img"></div>
+        <div class="legend" id="dollarLegend"></div>
+      </div>
+      <div class="block">
+        <div class="block-head"><h3 data-i="beTitle"></h3><span class="muted" style="font-size:.8rem" data-i="beSub"></span></div>
+        <div class="chart" id="beChart"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-head"><h2 data-i="priceTitle"></h2><span class="pill est" data-i="estPill"></span></div>
+    <div class="slider-row">
+      <label for="priceChange" class="muted" style="font-size:.9rem" data-i="priceLbl"></label>
+      <input type="range" id="priceChange" min="-10" max="25" step="1" value="8">
+      <span class="bigpct" id="priceOut">+8%</span>
+    </div>
+    <div class="field" style="grid-template-columns:1fr minmax(0,320px);max-width:680px">
+      <label for="elastic"><span data-i="reactLbl"></span><small data-i="reactHint"></small></label>
+      <select id="elastic">
+        <option value="0" data-i="e0"></option>
+        <option value="0.3" data-i="e1"></option>
+        <option value="0.6" selected data-i="e2"></option>
+        <option value="1" data-i="e3"></option>
+        <option value="1.5" data-i="e4"></option>
+      </select>
+    </div>
+    <div class="tablewrap">
+      <table class="compare">
+        <thead><tr><th></th><th class="r" data-i="now"></th><th class="r" data-i="after"></th></tr></thead>
+        <tbody id="compareBody"></tbody>
+      </table>
+    </div>
+    <p class="note" id="priceVerdict"></p>
+  </div>
+
+  <div class="block">
+    <div class="block-head"><h2 data-i="menuTitle"></h2><div style="display:flex;gap:8px"><button class="btn" id="resetDishes" type="button" data-i="resetSample"></button><button class="btn primary" id="addDish" type="button" data-i="addItem"></button></div></div>
+    <p class="note" data-i="menuNote"></p>
+    <div class="tablewrap">
+      <table class="dishes">
+        <thead><tr><th data-i="thItem"></th><th class="r" data-i="thCost"></th><th class="r" data-i="thPrice"></th><th class="r" data-i="thFC"></th><th class="r" data-i="thMargin"></th><th class="r" data-i="thNew"></th><th class="r" data-i="thNewM"></th><th class="r" data-i="thPlates"></th><th></th></tr></thead>
+        <tbody id="dishBody"></tbody>
+      </table>
+    </div>
+    <p class="note" data-i="fcNote"></p>
+  </div>
+</section>
+
+<!-- ============ ROADMAP ============ -->
+<section class="view" id="view-roadmap" hidden>
+  <div class="rm-top">
+    <div class="block">
+      <h2 data-i="planTitle"></h2>
+      <p class="note" style="margin-top:-8px" data-i="planNote"></p>
+      <div class="toggles">
+        <label class="toggle"><input type="checkbox" id="optNewSpace" checked><span><span data-i="optNew"></span><small data-i="optNewHint"></small></span></label>
+        <label class="toggle"><input type="checkbox" id="optAlcohol"><span data-i="optAlc"></span></label>
+        <label class="toggle"><input type="checkbox" id="optOutdoor"><span data-i="optOut"></span></label>
+        <label class="toggle"><input type="checkbox" id="optStaff" checked><span data-i="optStaff"></span></label>
+      </div>
+    </div>
+    <div class="block">
+      <div class="block-head"><h2 data-i="progTitle"></h2><button class="btn" id="clearChecks" type="button" data-i="clearChecks"></button></div>
+      <div><div class="progress"><div id="progBar" style="width:0%"></div></div><p class="muted" id="progText" style="font-size:.85rem;margin-top:6px"></p></div>
+      <div class="totals">
+        <div><div class="k" data-i="totCost"></div><div class="v" id="totCost"></div></div>
+        <div><div class="k" data-i="totTime"></div><div class="v" id="totTime"></div></div>
+        <div><div class="k" data-i="totSteps"></div><div class="v" id="totSteps"></div></div>
+      </div>
+      <p class="note"><span class="pill est" data-i="estPill"></span> <span data-i="rmEstNote"></span></p>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-head"><h2 data-i="riskTitle"></h2><span class="pill res" data-i="riskPill"></span></div>
+    <p class="note" style="margin-top:-6px" data-i="riskNote"></p>
+    <div class="risklegend" id="riskLegend"></div>
+  </div>
+
+  <div class="journey">
+    <div class="journey-title"><span class="l"></span><h2 data-i="pathTitle"></h2><span class="r"></span></div>
+    <div id="journeyMap" dir="ltr"></div>
+    <p class="journey-hint" data-i="pathHint"></p>
+  </div>
+  <div class="block phase-panel" id="phasePanel"></div>
+</section>
+
+<!-- ============ RESOURCES ============ -->
+<section class="view" id="view-resources" hidden>
+  <div class="block">
+    <div class="block-head"><h2 data-i="resTitle"></h2><span class="pill res" data-i="riskPill"></span></div>
+    <p style="max-width:75ch" data-i="resIntro"></p>
+    <p class="note" data-i="resVerify"></p>
+  </div>
+  <div class="recs" id="recs"></div>
+</section>
+</main>
+
+<footer><div class="wrap" data-i="footer"></div></footer>
+
+<script>window.__PACKS={"es":{
+"dir":"ltr",
+"ui":{
+"eyebrow":"Investigación sobre restaurantes pequeños · Berkeley, CA","langLabel":"Idioma",
+"intro":"Herramientas para dueños de restaurantes independientes: una calculadora de márgenes y punto de equilibrio, una guía paso a paso para abrir en Berkeley y un directorio de ayuda local.",
+"estPill":"Estimaciones",
+"estNote":"Las cantidades en dólares de la calculadora y la guía son ejemplos inventados. Reemplácelas con sus propias cifras. Los pasos de permisos son orientación general; confirme requisitos y tarifas con cada agencia.",
+"trNote":"Esta traducción todavía no ha sido revisada por un hablante nativo. Si algo no está claro, cambie a inglés.",
+"tabMargins":"Márgenes y punto de equilibrio","tabRoadmap":"Guía para abrir","tabRes":"Recursos de la ciudad",
+"yourMonth":"Su mes","resetSample":"Restablecer ejemplo","secSales":"Ventas","sales":"Ventas mensuales","salesHint":"Ingresos totales antes de costos",
+"check":"Gasto promedio por cliente","days":"Días abiertos al mes","secVar":"Costos que suben con las ventas",
+"food":"Costo de comida y bebida","foodHint":"Ingredientes, bebidas, empaques","fees":"Comisiones de tarjeta y apps de entrega","feesHint":"Porcentaje de las ventas",
+"secFixed":"Costos que se mantienen casi iguales","labor":"Mano de obra","laborHint":"Salarios, impuestos de nómina, beneficios","rent":"Renta","rentHint":"Renta, gastos comunes del edificio, impuesto predial",
+"util":"Servicios","utilHint":"Gas, electricidad, agua, basura","other":"Todo lo demás","otherHint":"Seguro, punto de venta, reparaciones, préstamos",
+"laborNote":"La mano de obra se trata como costo fijo porque la mayoría de los horarios no se reducen en un día flojo. Si ajusta el personal según las ventas, su punto de equilibrio será un poco más bajo.",
+"kProfit":"Ganancia mensual","kOfSales":"{p} de las ventas","kBE":"Ventas para cubrir costos","kPerMonth":"al mes","kGuests":"Clientes al día para cubrir costos",
+"kServe":"Usted atiende unos {n} ({d})","kPrime":"Costo primario","kPrimeHint":"Comida + mano de obra. Meta: 60–65% o menos",
+"dollarTitle":"A dónde va cada dólar de ventas","dollarPer":"por cada $1.00 de ventas","dollarEmpty":"Ingrese las ventas mensuales para ver el desglose.",
+"dFood":"Comida y bebida","dLabor":"Mano de obra","dRent":"Renta","dOther":"Servicios y otros","dFees":"Comisiones","dProfit":"Ganancia","dLoss":"Pérdida",
+"beTitle":"Punto de equilibrio","beSub":"Ventas mensuales frente a costos, según clientes al día","axisGuests":"clientes al día","lSales":"Ventas","lCosts":"Costos totales","lBE":"Equilibrio: {n}/día","lYou":"Usted: {n}",
+"priceTitle":"Pruebe un cambio de precios","priceLbl":"Cambiar todos los precios del menú en","reactLbl":"¿Cómo reaccionarán los clientes?","reactHint":"Un cálculo aproximado de cuántos clientes dejan de venir por cada 1% de aumento",
+"e0":"Nadie lo nota (0% menos por cada 1%)","e1":"Clientes fieles (0.3% menos por cada 1%)","e2":"Típico (0.6% menos por cada 1%)","e3":"Sensibles al precio (1% menos por cada 1%)","e4":"Muy sensibles, p. ej. estudiantes (1.5% menos por cada 1%)",
+"now":"Ahora","after":"Después del cambio","rCheck":"Gasto promedio","rGuests":"Clientes al día","rSales":"Ventas mensuales","rFoodPct":"% costo de comida","rProfit":"Ganancia mensual","rBE":"Clientes al día para cubrir costos",
+"moveSlider":"Mueva el control para comparar.","verdictAdd":"Con este supuesto, el cambio suma unos {d} al mes.","verdictCost":"Con este supuesto, el cambio le cuesta unos {d} al mes.",
+"verdictLost":"Atendería unos {n} clientes menos al mes.","verdictTail":"La reacción de los clientes es un supuesto; pruebe varias opciones.",
+"menuTitle":"Platillos del menú","addItem":"Agregar platillo",
+"menuNote":"El costo por plato es lo que le cuestan los ingredientes de una porción. El precio nuevo usa el cambio de precio de arriba. Platos al día es cuántos tendría que vender para cubrir los costos fijos del mes si fuera su único platillo.",
+"thItem":"Platillo","thCost":"Costo por plato","thPrice":"Precio","thFC":"Costo de comida","thMargin":"Margen por plato","thNew":"Precio nuevo","thNewM":"Margen nuevo","thPlates":"Platos al día",
+"fcNote":"Los colores del costo de comida siguen una regla práctica: menos de 30% es sano, 30–35% hay que vigilarlo, más de 35% es alto.","newItem":"Platillo nuevo","remove":"Quitar",
+"planTitle":"Cuéntenos su plan","planNote":"Los pasos cambian según sus respuestas.",
+"optNew":"El local no era restaurante antes","optNewHint":"Agrega permiso de cambio de uso, campana de cocina y trampa de grasa",
+"optAlc":"Vamos a servir cerveza, vino o licor","optOut":"Queremos mesas en la banqueta o en un parklet","optStaff":"Vamos a tener empleados (no solo los dueños)",
+"progTitle":"Su progreso","clearChecks":"Borrar marcas","progText":"{d} de {t} pasos completados",
+"totCost":"Costo inicial estimado","totTime":"Tiempo estimado para abrir","totSteps":"Pasos para su plan","months":"{m} meses",
+"rmEstNote":"Los rangos de costo y tiempo son ejemplos inventados para conversar, no cotizaciones.",
+"riskTitle":"Lo que encontró nuestra investigación en el camino","riskPill":"De nuestra investigación",
+"riskNote":"Cada etiqueta vincula un paso con uno de seis desafíos de nuestro estudio de restaurantes en Berkeley: entrevistas con 10 dueños, 4 empleados, un corredor comercial y personal de la Ciudad, más una encuesta a 51 residentes. Seleccione uno para ver dónde aparece.",
+"pathTitle":"Su camino para abrir","pathHint":"Seleccione una parada para ver sus pasos","doneCount":"{d}/{t} listos",
+"prev":"Anterior","next":"Siguiente","watchH":"De nuestra investigación","yourPlan":"Su plan","whoLbl":"Quién lo tramita:","free":"Gratis","ongoing":"Continuo","wk":"sem","markDone":"Marcar como hecho",
+"resTitle":"Recursos de la ciudad",
+"resIntro":"Los dueños de nuestro estudio nos dijeron que la ayuda existe pero es difícil de encontrar. Esta página la reúne en un solo lugar, organizada según las cinco recomendaciones de nuestro trabajo.",
+"resVerify":"Los programas y enlaces cambian. Confirme los detalles con cada organización antes de depender de ellos.",
+"recWhy":"Por qué importa","visit":"Visitar sitio web","cityLink":"Buscarlo en el sitio web de la Ciudad de Berkeley",
+"toolName":"Calculadora de márgenes y punto de equilibrio","toolWhat":"Lleve el control de sus costos y pruebe cambios de precios en esta página.","toolLink":"Abrir la calculadora",
+"footer":"Solo cifras de ejemplo. Creado para un proyecto de investigación estudiantil sobre el cierre de restaurantes pequeños en Berkeley. No es asesoría legal, fiscal ni financiera."
+},
+"phases":[
+["Planear el negocio","PLANEAR EL","NEGOCIO","Semanas 1–6"],
+["Encontrar un local","ENCONTRAR","UN LOCAL","Semanas 4–16"],
+["Permisos y licencias","PERMISOS Y","LICENCIAS","Semanas 8–24"],
+["Construir y equipar","CONSTRUIR","Y EQUIPAR","Semanas 12–30"],
+["Contratar y capacitar","CONTRATAR Y","CAPACITAR","Semanas 20–32"],
+["Abrir y mantenerse","ABRIR Y","MANTENERSE","Semanas 28–36"]
+],
+"steps":{
+"plan":["Escribir un plan de negocio y presupuesto","Defina su menú, clientes y precios, y haga un presupuesto de 12 meses. Use la pestaña de Márgenes para confirmar que los clientes que espera al día superan el punto de equilibrio con margen.","Usted; asesoría gratuita del Small Business Development Center (SBDC)"],
+"entity":["Elegir una estructura legal y registrarla","Dueño único, sociedad, LLC o corporación. Las LLC y corporaciones se registran con el California Secretary of State y pagan un impuesto estatal anual (a menudo $800).","California Secretary of State; un contador o abogado"],
+"ein":["Obtener un EIN y registrar el nombre comercial (DBA)","El número de identificación de empleador (EIN) del IRS es gratis en línea. Si usa un nombre distinto a su nombre legal, presente una declaración de nombre comercial ficticio ante el condado.","IRS; Alameda County Clerk-Recorder"],
+"fund":["Conseguir financiamiento y una reserva de efectivo","Ahorros, préstamos SBA, prestamistas comunitarios o inversionistas. Planee una reserva que cubra de 3 a 6 meses de costos fijos.","Bancos, prestamistas comunitarios, prestamistas SBA"],
+"site":["Buscar un local y revisar el paso de gente","Compare la renta con sus ventas esperadas. Una regla común es que la renta no pase del 6–10% de las ventas. Revise también estacionamiento, recogida y acceso para entregas.","Corredor comercial; arrendador"],
+"zoning":["Confirmar que la zonificación permite un restaurante","Antes de firmar, pregunte a la Ciudad si se permite servir comida en esa dirección y qué permiso necesita para su distrito y número de asientos.","City of Berkeley Planning & Development"],
+"changeuse":["Obtener un permiso de cambio de uso","Convertir en restaurante un local que no lo era suele tardar más y costar más. Algunos permisos requieren aviso público o una audiencia.","City of Berkeley Land Use Planning; Zoning Adjustments Board"],
+"lease":["Negociar y firmar el contrato de renta","Pida renta gratis durante la construcción y una cláusula que le permita salir si le niegan los permisos. Anote la fecha de renovación. Pida a un abogado que lo revise.","Arrendador; abogado"],
+"bizlic":["Obtener la licencia de negocio de Berkeley","Todo negocio en Berkeley la necesita. El impuesto anual se basa en las ventas brutas.","City of Berkeley Finance Department"],
+"healthplan":["Enviar los planos de la cocina a revisión de salud","Envíe el plano, la lista de equipo y el menú para revisión antes de construir. Berkeley tiene su propia división de salud ambiental, separada del condado de Alameda.","City of Berkeley Environmental Health Division"],
+"building":["Obtener permisos de construcción, plomería, electricidad y mecánica","Se necesitan para construir, instalar la campana o agregar plomería. Normalmente los prepara su arquitecto o contratista.","City of Berkeley Permit Service Center"],
+"seller":["Obtener un permiso de vendedor para el impuesto sobre ventas","El registro es gratis. Usted cobra el impuesto sobre ventas gravables y presenta declaraciones según un calendario.","California Department of Tax and Fee Administration (CDTFA)"],
+"abc":["Solicitar una licencia de alcohol","La de cerveza y vino (Tipo 41) es la más común en restaurantes pequeños. Una licencia completa de licores (Tipo 47) puede costar mucho más. Incluye un periodo de aviso público.","California Department of Alcoholic Beverage Control (ABC)"],
+"sidewalk":["Obtener un permiso para mesas en la banqueta","Las mesas en la banqueta o en un parklet necesitan permiso y un plano que muestre espacio libre para caminar.","City of Berkeley Public Works"],
+"sign":["Obtener un permiso de letrero","La mayoría de los letreros exteriores necesitan aprobación. Algunos distritos tienen reglas de diseño.","City of Berkeley Planning & Development"],
+"buildout":["Construcción y adaptación de la cocina","Acabados, plomería, electricidad, pisos y comedor. Un local que ya fue restaurante cuesta mucho menos de adaptar que un local vacío.","Contratista con licencia"],
+"hood":["Instalar campana, sistema contra incendios y trampa de grasa","Cocinar con fuego o grasa requiere una campana de ventilación con sistema contra incendios. La trampa de grasa protege el drenaje.","Contratista; Berkeley Fire Department; EBMUD"],
+"equip":["Comprar equipo, utensilios y sistema de punto de venta","Refrigeración, línea de cocina, lavaplatos, mesas de preparación y sistema de punto de venta. El equipo usado puede reducir mucho este costo.","Proveedores de equipo para restaurantes"],
+"foodware":["Prepararse para las reglas de desechables de Berkeley","Berkeley exige platos reutilizables para comer en el local, artículos para llevar compostables o reciclables y un cargo por vasos desechables. Presupueste reutilizables y lavado.","City of Berkeley Zero Waste Division"],
+"employer":["Registrarse como empleador y contratar seguro de compensación laboral","Regístrese con el estado para los impuestos de nómina y configure la nómina. El seguro de compensación laboral es obligatorio desde el primer empleado.","California EDD; agente de seguros"],
+"wage":["Pagar al menos el salario mínimo de Berkeley","Berkeley fija su propio salario mínimo, más alto que el del estado, y lo actualiza cada julio. También tiene sus propias reglas de licencia por enfermedad pagada. Coloque los avisos obligatorios.","City of Berkeley Labor Standards"],
+"hire":["Contratar personal y escribir guías de capacitación","Escriba una descripción de puesto y un manual sencillo para cada función, y capacite al personal en varias tareas para que una ausencia no detenga el servicio.","Usted; bolsas de trabajo; Berkeley City College"],
+"foodsafety":["Certificación de seguridad alimentaria","Al menos un Certified Food Protection Manager en el personal. Los demás trabajadores necesitan la California Food Handler Card dentro de 30 días de su contratación.","Proveedores de capacitación acreditados"],
+"insurance":["Comprar seguro de responsabilidad civil y de propiedad","Los arrendadores suelen pedir comprobante antes de mudarse. Pregunte por cobertura de interrupción del negocio.","Agente de seguros"],
+"inspect":["Pasar las inspecciones finales y obtener el permiso de salud","Inspección final de construcción, de bomberos y de salud. No puede atender al público hasta recibir el permiso de salud.","City of Berkeley Environmental Health; Berkeley Fire Department"],
+"soft":["Apertura de prueba y correr la voz","Un servicio para amigos y familia pone a prueba el menú y el personal. Pida a los clientes contentos que lo recomienden y publiquen en Instagram. Vigile las comisiones de las apps de entrega.","Usted"],
+"track":["Revisar los costos cada semana","Revise cada semana la comida más la mano de obra como porcentaje de las ventas. Use la pestaña de Márgenes para probar cambios de precio antes de que los costos lo obliguen.","Usted; su contador"],
+"renewal":["Prepararse para la renovación del contrato","Empiece a revisar los términos del contrato al menos un año antes de la renovación y busque asesoría. Presupueste reparaciones y mejoras cada año para que el local no se quede atrás.","Usted; abogado o corredor; SBDC"]
+},
+"risks":{"cost":"Costos en aumento y poca reserva","labor":"Alto costo de mano de obra","city":"Permisos y servicios de la ciudad","demand":"Clientes sensibles al precio","staff":"Personal y retención","rent":"Contrato de renta y ubicación"},
+"watch":[
+["El personal de la Ciudad nos dijo que algunas personas abren porque saben hacer algo muy bien, sin comprobar antes si suficientes clientes pagarán por ello. Los dueños también describieron el poco colchón que tenían.",[["Puso de $5,000 a $8,000 de su propio dinero cada mes durante los primeros ocho meses para mantener abierto el negocio.","Dueño de taquería"],["Costos mensuales de operación de unos $30,000, sobre todo salarios e ingredientes.","Dueña de café"]]],
+["El corredor comercial que entrevistamos dijo que el mercado de Berkeley varía por vecindario. Elmwood tiene el comercio más fuerte, el comercio del centro batalla, y San Pablo y University Avenue dependen de clientes que van a propósito. La comida es la demanda más fuerte, sobre todo cerca del campus.",[["Los carriles de bici y autobús quitaron estacionamiento en calles principales, lo que perjudica a negocios que dependen de la recogida. Los restaurantes que dependen de entregas deben evitar las calles más transitadas del centro.","Corredor comercial"],["Los dueños que atienden su propio negocio y viven cerca suelen durar más.","Corredor comercial"]]],
+["Los dueños describieron permisos complicados, licencias caras y reglas poco claras, sin personal que se encargue. La oficina de negocios de la Ciudad recibe unas cinco preguntas por semana, sobre todo de ubicación, licencias y permisos.",[["Un trámite de permisos tardó unos seis meses y retrasó la apertura.","Dueño de restaurante"],["Un proyecto de cerco para la basura pasó de un estimado de $6,000 a $10,000 por requisitos adicionales de permisos.","Dueña de café"]]],
+["Los locales antiguos necesitan dinero para renovarse, pero los dueños con ventas bajas dudan en gastarlo. El corredor lo llamó un arma de doble filo.",[["Cada ventana rota por vandalismo cuesta un par de miles de dólares reemplazarla.","Corredor comercial"],["Incluya reparaciones y mejoras en el presupuesto anual en lugar de esperar a que sean urgentes.","Nuestra recomendación"]]],
+["La mano de obra fue uno de los costos más grandes que mencionaron los dueños. Capacitar al personal para mantener la calidad de la comida toma tiempo, y a los trabajadores de medio tiempo les puede costar cubrir sus propios gastos.",[["La mano de obra iba del 40–45% de los ingresos en un restaurante a cerca del 75% de los gastos mensuales en otro.","Entrevistas con dueños"],["Capacitar a un cocinero para cumplir los estándares del restaurante puede tomar meses o incluso años.","Dueño de restaurante"]]],
+["Los residentes de nuestra encuesta pusieron el precio y la calidad de la comida como las razones principales para elegir dónde comer, y la entrega a domicilio al final. Eso deja poco margen para subir precios.",[["50 de 51 personas dijeron que las recomendaciones de boca en boca los llevan a probar un lugar local, y 41 mencionaron Instagram. Solo el 27% prueba restaurantes nuevos con frecuencia.","Encuesta a 51 residentes"],["Las recolecciones de basura que no pasaron obligaron a llamar varias veces a la Ciudad para pedir reembolsos, mientras seguían cobrando las tarifas.","Dueño de restaurante"]]]
+],
+"recs":[
+["Planear las finanzas y llevar control de costos","Los dueños nos contaron de alzas repentinas (el chocolate pasó de $3 a $7.75 la libra en una panadería) y de meses pagando cuentas con ahorros personales. Revisar los costos cada mes ayuda a ver los problemas a tiempo."],
+["Mejorar la capacitación y retención del personal","La mano de obra es uno de los costos más grandes, y reemplazar y volver a capacitar trabajadores sale caro. Guías claras de cada puesto y la capacitación cruzada ayudan a mantener el servicio estable."],
+["Obtener ayuda con los requisitos de la ciudad","Los dueños dijeron que los permisos, inspecciones y servicios de la ciudad eran difíciles de manejar, sobre todo para quienes no hablan inglés con fluidez. Empiece con la oficina de negocios de la Ciudad."],
+["Atraer clientes nuevos","Las recomendaciones de boca en boca e Instagram generan la mayoría de las primeras visitas en nuestra encuesta. Los programas de la Ciudad y los grupos locales pueden ayudar con la promoción."],
+["Planear con tiempo el contrato de renta y el futuro","La renovación del contrato es cuando muchos dueños deciden si se quedan, se mudan o cierran. Empiece con tiempo y planee la sucesión si se acerca su retiro."]
+],
+"res":{
+"sbdc":"Asesoría individual gratuita sobre presupuestos, préstamos, planes de negocio y contratos de renta.",
+"score":"Mentoría gratuita de dueños de negocios con experiencia, en persona o en línea.",
+"rlf":"Préstamos para negocios de Berkeley que tal vez no califiquen para un préstamo bancario.",
+"aof":"Prestamista sin fines de lucro que ofrece préstamos y asesoría a pequeños negocios.",
+"sba":"Programas de préstamos y cursos gratuitos para administrar un negocio.",
+"bcc":"Clases de negocios accesibles y capacitación laboral.",
+"edd":"Registro de empleadores, impuestos de nómina y programas de contratación.",
+"labor":"Salario mínimo vigente, reglas de licencia por enfermedad y avisos obligatorios en el trabajo.",
+"oed":"Primer contacto para preguntas sobre licencias, permisos, zonificación y búsqueda de local.",
+"permit":"Permisos de construcción, plomería, electricidad y letreros.",
+"envhealth":"Permisos de salud, revisión de planos de cocina e inspecciones.",
+"finance":"Licencias de negocio e impuesto de negocios.",
+"c311":"Reporte recolecciones de basura que no pasaron y otros problemas con servicios de la ciudad.",
+"cdtfa":"Permisos de vendedor e impuesto sobre ventas.",
+"sos":"Registre una LLC o corporación y presente las declaraciones anuales.",
+"dib":"Programa de la Ciudad que promueve negocios locales.",
+"visitb":"Promoción turística local y listados de negocios.",
+"chamber":"Capacitación, contactos y promoción para sus miembros.",
+"districts":"Berkeley tiene nueve distritos comerciales, entre ellos Downtown, Elmwood, North Shattuck, Gilman, Solano y el corredor de University. Organizan eventos y promoción conjunta.",
+"legacy":"Reconoce a negocios de Berkeley con 25 años o más. La Ciudad ha identificado más de 200."
+}
+},
+"zh-Hant":{
+"dir":"ltr",
+"ui":{
+"eyebrow":"小型餐廳研究 · 加州柏克萊","langLabel":"語言",
+"intro":"為獨立餐廳業主設計的工具：利潤與損益平衡計算機、在柏克萊開業的逐步指南，以及在地資源目錄。",
+"estPill":"估計值",
+"estNote":"計算機和指南中的金額都是虛構的範例，請換成您自己的數字。許可證步驟僅供一般參考，請向各機構確認要求與費用。",
+"trNote":"此翻譯尚未經母語人士審閱。如有不清楚之處，請切換為英文。",
+"tabMargins":"利潤與損益平衡","tabRoadmap":"開業指南","tabRes":"市政資源",
+"yourMonth":"您的每月數字","resetSample":"重設範例","secSales":"營業額","sales":"每月營業額","salesHint":"扣除成本前的總收入",
+"check":"每位客人平均消費","days":"每月營業天數","secVar":"隨營業額增加的成本",
+"food":"食材與飲料成本","foodHint":"食材、飲料、包裝","fees":"刷卡與外送平台手續費","feesHint":"佔營業額比例",
+"secFixed":"大致固定的成本","labor":"人工","laborHint":"工資、薪資稅、福利","rent":"租金","rentHint":"租金、大樓共同費用、地產稅",
+"util":"水電燃氣","utilHint":"燃氣、電、水、垃圾","other":"其他","otherHint":"保險、收銀系統、維修、貸款",
+"laborNote":"人工視為固定成本，因為大多數班表不會因生意清淡而減少。如果您依營業額調整人手，損益平衡點會稍低一些。",
+"kProfit":"每月利潤","kOfSales":"佔營業額 {p}","kBE":"損益平衡營業額","kPerMonth":"每月","kGuests":"每天需要的客人數",
+"kServe":"您目前約接待 {n} 位（{d}）","kPrime":"主要成本","kPrimeHint":"食材 + 人工。目標為 60–65% 或以下",
+"dollarTitle":"每一塊錢營業額的去向","dollarPer":"每 $1.00 營業額","dollarEmpty":"請輸入每月營業額以查看明細。",
+"dFood":"食材與飲料","dLabor":"人工","dRent":"租金","dOther":"水電及其他","dFees":"手續費","dProfit":"利潤","dLoss":"虧損",
+"beTitle":"損益平衡點","beSub":"每月營業額與成本，依每日客人數","axisGuests":"每日客人數","lSales":"營業額","lCosts":"總成本","lBE":"損益平衡：每天 {n} 位","lYou":"您：{n}",
+"priceTitle":"試算調整價格","priceLbl":"所有菜單價格調整","reactLbl":"客人會有什麼反應？","reactHint":"估計每漲價 1% 會流失多少客人",
+"e0":"沒人察覺（每 1% 流失 0%）","e1":"忠實熟客（每 1% 流失 0.3%）","e2":"一般情況（每 1% 流失 0.6%）","e3":"對價格敏感（每 1% 流失 1%）","e4":"非常敏感，例如學生（每 1% 流失 1.5%）",
+"now":"目前","after":"調整後","rCheck":"平均消費","rGuests":"每日客人數","rSales":"每月營業額","rFoodPct":"食材成本 %","rProfit":"每月利潤","rBE":"損益平衡所需每日客人數",
+"moveSlider":"移動滑桿來比較。","verdictAdd":"依此估計，這項調整每月約增加 {d}。","verdictCost":"依此估計，這項調整每月約減少 {d}。",
+"verdictLost":"每月約少接待 {n} 位客人。","verdictTail":"客人的反應只是估計，請多試幾種設定。",
+"menuTitle":"菜單品項","addItem":"新增品項",
+"menuNote":"每份成本是一份餐點的食材成本。新價格採用上方的價格調整。每日份數是指如果只賣這一道菜，每天需要賣幾份才能支付當月固定成本。",
+"thItem":"品項","thCost":"每份成本","thPrice":"售價","thFC":"食材成本率","thMargin":"每份毛利","thNew":"新售價","thNewM":"新毛利","thPlates":"每日份數",
+"fcNote":"食材成本率的顏色採用經驗法則：低於 30% 為健康，30–35% 需留意，高於 35% 偏高。","newItem":"新品項","remove":"移除",
+"planTitle":"告訴我們您的計畫","planNote":"步驟會依您的回答而改變。",
+"optNew":"這個店面以前不是餐廳","optNewHint":"會增加用途變更許可、廚房排煙罩和油脂截留器",
+"optAlc":"我們會供應啤酒、葡萄酒或烈酒","optOut":"我們想設置人行道或路邊座位區","optStaff":"我們會聘請員工（不只是業主）",
+"progTitle":"您的進度","clearChecks":"清除勾選","progText":"已完成 {d}/{t} 個步驟",
+"totCost":"估計開辦成本","totTime":"估計開業所需時間","totSteps":"您計畫中的步驟","months":"{m} 個月",
+"rmEstNote":"成本與時間範圍是供討論用的虛構範例，並非報價。",
+"riskTitle":"我們的研究在每個階段發現了什麼","riskPill":"研究發現",
+"riskNote":"每個標籤將步驟連結到我們柏克萊餐廳研究中的六項挑戰之一：訪談了 10 位業主、4 位員工、一位商業地產經紀人和市府職員，並調查了 51 位居民。選擇一項即可看到它出現在哪些步驟。",
+"pathTitle":"您的開業之路","pathHint":"選擇一個站點查看其步驟","doneCount":"已完成 {d}/{t}",
+"prev":"上一步","next":"下一步","watchH":"研究發現","yourPlan":"您的計畫","whoLbl":"負責單位：","free":"免費","ongoing":"持續進行","wk":"週","markDone":"標記為完成",
+"resTitle":"市政資源",
+"resIntro":"我們研究中的業主表示，協助資源是存在的，但很難找到。本頁把這些資源集中在一處，並依照我們論文中的五項建議分類。",
+"resVerify":"計畫和連結可能會變動。使用前請先向各機構確認詳情。",
+"recWhy":"為什麼重要","visit":"前往網站","cityLink":"在柏克萊市政府網站上搜尋",
+"toolName":"利潤與損益平衡計算機","toolWhat":"在本頁追蹤成本並試算價格調整。","toolLink":"開啟計算機",
+"footer":"僅為範例數字。為一項關於柏克萊小型餐廳歇業的學生研究計畫而製作。不構成法律、稅務或財務建議。"
+},
+"phases":[
+["規劃業務","規劃","業務","第 1–6 週"],
+["尋找店面","尋找","店面","第 4–16 週"],
+["許可證與執照","許可證","與執照","第 8–24 週"],
+["裝修與設備","裝修","與設備","第 12–30 週"],
+["招聘與培訓","招聘","與培訓","第 20–32 週"],
+["開業與經營","開業","與經營","第 28–36 週"]
+],
+"steps":{
+"plan":["撰寫營運計畫和預算","確定菜單、客群和價格，然後編列 12 個月的預算。用「利潤」分頁確認預期每日客人數能穩穩超過損益平衡點。","您本人；Small Business Development Center (SBDC) 的免費諮詢"],
+"entity":["選擇公司形式並登記","獨資、合夥、LLC 或公司。LLC 和公司需向 California Secretary of State 登記，並每年繳納州特許經營稅（通常為 $800）。","California Secretary of State；會計師或律師"],
+"ein":["申請 EIN 並登記商業名稱 (DBA)","向 IRS 線上申請僱主識別號碼 (EIN) 是免費的。如果使用的名稱與法定名稱不同，需向縣政府提交虛構商業名稱聲明。","IRS；Alameda County Clerk-Recorder"],
+"fund":["籌措資金和現金儲備","個人儲蓄、SBA 貸款、社區貸款機構或投資人。準備足以支付 3–6 個月固定成本的儲備金。","銀行、社區貸款機構、SBA 貸款機構"],
+"site":["尋找店面並觀察人流","把租金和預估營業額比較。常見的經驗法則是租金不超過營業額的 6–10%。也要檢查停車、取餐和外送的便利性。","商業地產經紀人；房東"],
+"zoning":["確認分區規定允許開餐廳","簽約前，先向市政府確認該地址是否允許餐飲業，以及依所在區域和座位數需要哪種許可。","City of Berkeley Planning & Development"],
+"changeuse":["申請用途變更許可","把原本不是餐廳的店面改成餐廳，通常最耗時也最花錢。部分許可需要公告或舉行聽證會。","City of Berkeley Land Use Planning；Zoning Adjustments Board"],
+"lease":["洽談並簽訂租約","爭取裝修期間免租，以及許可未獲批准時可解約的條款。記下續約日期。請律師審閱。","房東；律師"],
+"bizlic":["申請柏克萊營業執照","柏克萊所有企業都需要。年度稅額依總營業額計算。","City of Berkeley Finance Department"],
+"healthplan":["提交廚房平面圖接受衛生審查","施工前提交平面圖、設備清單和菜單供審查。柏克萊有自己的環境衛生部門，與 Alameda 縣分開。","City of Berkeley Environmental Health Division"],
+"building":["申請建築、水管、電力和機械許可","施工、安裝排煙罩或新增水管時都需要。通常由建築師或承包商準備。","City of Berkeley Permit Service Center"],
+"seller":["申請銷售稅賣方許可證","免費登記。您需對應稅銷售額收取銷售稅，並按規定時間申報。","California Department of Tax and Fee Administration (CDTFA)"],
+"abc":["申請酒類執照","小型餐廳最常見的是啤酒和葡萄酒執照（Type 41）。完整烈酒執照（Type 47）費用可能高很多。包含公告期。","California Department of Alcoholic Beverage Control (ABC)"],
+"sidewalk":["申請人行道座位許可","在人行道或路邊座位區擺桌需要許可，並附上顯示行人通道的平面圖。","City of Berkeley Public Works"],
+"sign":["申請招牌許可","大部分戶外招牌需要核准。部分區域有設計規定。","City of Berkeley Planning & Development"],
+"buildout":["施工與廚房裝修","裝潢、水管、電力、地板和用餐區。原本是餐廳的店面改裝費用比空殼店面低很多。","持照承包商"],
+"hood":["安裝排煙罩、滅火系統和油脂截留器","使用明火或油炸需要附滅火系統的排煙罩。油脂截留器可保護污水系統。","承包商；Berkeley Fire Department；EBMUD"],
+"equip":["購買設備、小器具和收銀系統","冷藏設備、煮食線、洗碗機、備料台和收銀系統。購買二手設備可大幅節省。","餐廳設備供應商"],
+"foodware":["了解柏克萊的一次性餐具規定","柏克萊規定內用須使用可重複使用的餐具，外帶用品須可堆肥或可回收，一次性杯子要收費。請預留可重複使用餐具和清洗的預算。","City of Berkeley Zero Waste Division"],
+"employer":["登記為僱主並投保工傷保險","向州政府登記薪資稅並設定薪資系統。從第一位員工起就必須投保工傷保險。","California EDD；保險經紀人"],
+"wage":["支付不低於柏克萊最低工資","柏克萊自訂最低工資，高於州標準，每年七月調整。柏克萊也有自己的帶薪病假規定。請張貼規定的告示。","City of Berkeley Labor Standards"],
+"hire":["招聘員工並撰寫培訓手冊","為每個職位撰寫職務說明和簡單的培訓手冊，並交叉培訓，避免一人缺席就影響營運。","您本人；求職網站；Berkeley City College"],
+"foodsafety":["食品安全認證","員工中至少要有一位 Certified Food Protection Manager。其他食品從業人員須在受聘後 30 天內取得 California Food Handler Card。","認可的培訓機構"],
+"insurance":["購買責任險和財產險","房東通常要求在進駐前提供保險證明。可詢問營業中斷保險。","保險經紀人"],
+"inspect":["通過最終檢查並取得衛生許可證","建築最終檢查、消防檢查和衛生檢查。取得衛生許可證前不能對外營業。","City of Berkeley Environmental Health；Berkeley Fire Department"],
+"soft":["試營業並打響知名度","先為親友試營業，測試菜單和員工。請滿意的客人介紹朋友並在 Instagram 上分享。留意外送平台的手續費。","您本人"],
+"track":["每週追蹤成本","每週檢查食材加人工佔營業額的比例。在成本上漲逼您漲價之前，先用「利潤」分頁試算。","您本人；您的記帳員"],
+"renewal":["為續約做準備","至少在續約前一年開始檢視租約條款並尋求建議。每年編列維修和更新預算，避免店面老舊落後。","您本人；律師或經紀人；SBDC"]
+},
+"risks":{"cost":"成本上漲與儲備不足","labor":"人工成本高","city":"許可證與市政服務","demand":"客人對價格敏感","staff":"人手與留任","rent":"租約與地點"},
+"watch":[
+["市府職員告訴我們，有些人因為擅長做某樣東西就開店，卻沒有先確認是否有足夠的客人願意買單。業主們也提到自己的資金緩衝非常有限。",[["開業頭八個月，每月自掏 $5,000–$8,000 維持營運。","墨西哥捲餅店業主"],["每月營運成本約 $30,000，主要是工資和食材。","咖啡店業主"]]],
+["我們訪談的商業地產經紀人表示，柏克萊的市場因社區而異。Elmwood 的零售最強，市中心零售較吃力，San Pablo 和 University Avenue 則依賴專程前來的客人。餐飲是需求最強的行業，尤其是靠近校園的地方。",[["自行車道和公車專用道取消了主要街道的停車位，影響依賴取貨的商家。依賴外送的餐廳應避開市中心最繁忙的街道。","商業地產經紀人"],["親自經營並住在附近的業主通常能撐得最久。","商業地產經紀人"]]],
+["業主們描述了繁複的許可程序、昂貴的執照和不清楚的規定，卻沒有人手處理。市府商業辦公室每週約收到五個詢問，大多關於地點、執照和許可。",[["一項許可程序花了約六個月，延誤了開業。","餐廳業主"],["一個垃圾圍欄工程因額外的許可要求，從預估 $6,000 增加到 $10,000。","咖啡店業主"]]],
+["老店面需要資金翻新，但營業額下滑的業主不願花錢。經紀人稱之為兩難。",[["每扇被破壞的窗戶更換費用約兩千美元。","商業地產經紀人"],["把維修和更新列入年度預算，不要等到情況緊急。","我們的建議"]]],
+["人工是業主提到的最大成本之一。培訓員工維持穩定的餐點品質需要時間，而兼職員工可能難以支付自己的生活開支。",[["人工成本從一家餐廳的營收 40–45%，到另一家的每月支出約 75% 不等。","業主訪談"],["培訓一位廚師達到餐廳的標準可能需要數月甚至數年。","餐廳業主"]]],
+["我們調查的居民把價格和食物品質列為選擇餐廳的首要因素，外送則排在最後。這讓業主幾乎沒有漲價空間。",[["51 人中有 50 人表示口碑會讓他們嘗試在地小店，41 人提到 Instagram。只有 27% 經常嘗試新餐廳。","51 位居民問卷調查"],["垃圾漏收時，業主需一再致電市府要求退費，同時仍被持續收費。","餐廳業主"]]]
+],
+"recs":[
+["加強財務規劃與成本追蹤","業主們談到價格突然上漲（一家烘焙店的巧克力從每磅 $3 漲到 $7.75），以及好幾個月用個人積蓄支付帳單。每月追蹤成本能幫助您及早發現問題。"],
+["加強員工培訓與留任","人工是最大的成本之一，替換和重新培訓員工代價很高。清楚的職務手冊和交叉培訓有助於維持穩定的服務。"],
+["取得市政規定方面的協助","業主表示許可、檢查和市政服務很難處理，對英語不流利的業主尤其如此。可先從市府的商業辦公室開始。"],
+["吸引新客人","在我們的調查中，口碑和 Instagram 帶來大部分的首次光顧。市府計畫和在地團體可以協助推廣。"],
+["及早規劃租約與未來","續約時常是業主決定留下、搬遷或結業的時刻。請及早開始；如果接近退休，也要規劃接班。"]
+],
+"res":{
+"sbdc":"提供預算、貸款、營運計畫和租約方面的免費一對一諮詢。",
+"score":"由經驗豐富的企業主提供免費輔導，可面談或線上進行。",
+"rlf":"為可能無法取得銀行貸款的柏克萊企業提供貸款。",
+"aof":"提供小型企業貸款和輔導的非營利貸款機構。",
+"sba":"貸款計畫及經營企業的免費課程。",
+"bcc":"價格實惠的商業課程和職業培訓。",
+"edd":"僱主登記、薪資稅和招聘計畫。",
+"labor":"現行最低工資、帶薪病假規定和必須張貼的工作場所告示。",
+"oed":"詢問執照、許可、分區和找店面的第一站。",
+"permit":"建築、水管、電力和招牌許可。",
+"envhealth":"衛生許可證、廚房平面圖審查和檢查。",
+"finance":"營業執照和營業稅。",
+"c311":"通報垃圾漏收及其他市政服務問題。",
+"cdtfa":"賣方許可證和銷售稅。",
+"sos":"登記 LLC 或公司並提交年度申報。",
+"dib":"推廣在地商家的市府計畫。",
+"visitb":"在地觀光推廣和商家介紹。",
+"chamber":"為會員提供培訓、交流和推廣。",
+"districts":"柏克萊有九個商業區，包括 Downtown、Elmwood、North Shattuck、Gilman、Solano 和 University 走廊。各區會舉辦活動和聯合推廣。",
+"legacy":"表揚在柏克萊經營 25 年以上的企業。市府已找出超過 200 家。"
+}
+},
+"yue":{
+"dir":"ltr",
+"ui":{
+"eyebrow":"細規模餐廳研究 · 加州柏克萊","langLabel":"語言",
+"intro":"俾獨立餐廳老闆用嘅工具：利潤同收支平衡計算機、喺柏克萊開舖嘅一步步指南，仲有本地資源目錄。",
+"estPill":"估計數字",
+"estNote":"計算機同指南入面嘅金額全部係作出嚟嘅例子，請換返你自己嘅數字。牌照步驟只係一般參考，要同各部門確認要求同收費。",
+"trNote":"呢個翻譯未經母語人士審閱。如果有唔清楚嘅地方，請轉返英文。",
+"tabMargins":"利潤同收支平衡","tabRoadmap":"開舖指南","tabRes":"市政資源",
+"yourMonth":"你每個月嘅數","resetSample":"重設例子","secSales":"生意額","sales":"每月生意額","salesHint":"未扣成本嘅總收入",
+"check":"每位客平均消費","days":"每月開舖日數","secVar":"跟住生意額上升嘅成本",
+"food":"食材同飲品成本","foodHint":"食材、飲品、包裝","fees":"碌卡同外賣平台手續費","feesHint":"佔生意額幾多",
+"secFixed":"差唔多固定嘅成本","labor":"人工","laborHint":"人工、薪俸稅、福利","rent":"租金","rentHint":"租金、大廈公共開支、物業稅",
+"util":"水電煤","utilHint":"煤氣、電、水、垃圾","other":"其他","otherHint":"保險、收銀系統、維修、貸款",
+"laborNote":"人工當係固定成本，因為大部分更表唔會因為生意淡而減少。如果你跟生意額調人手，收支平衡點會低少少。",
+"kProfit":"每月利潤","kOfSales":"佔生意額 {p}","kBE":"收支平衡生意額","kPerMonth":"每月","kGuests":"每日要幾多客先夠本",
+"kServe":"你而家大約招呼 {n} 位（{d}）","kPrime":"主要成本","kPrimeHint":"食材 + 人工。目標係 60–65% 或以下",
+"dollarTitle":"每一蚊生意額去咗邊","dollarPer":"每 $1.00 生意額","dollarEmpty":"入咗每月生意額先睇到明細。",
+"dFood":"食材同飲品","dLabor":"人工","dRent":"租金","dOther":"水電同其他","dFees":"手續費","dProfit":"利潤","dLoss":"蝕錢",
+"beTitle":"收支平衡點","beSub":"每月生意額對比成本，按每日客人數","axisGuests":"每日客人數","lSales":"生意額","lCosts":"總成本","lBE":"收支平衡：每日 {n} 位","lYou":"你：{n}",
+"priceTitle":"試吓加減價","priceLbl":"全部菜單價錢調整","reactLbl":"啲客會點反應？","reactHint":"估吓每加價 1% 會走幾多客",
+"e0":"冇人留意（每 1% 走 0%）","e1":"忠實熟客（每 1% 走 0.3%）","e2":"一般（每 1% 走 0.6%）","e3":"對價錢敏感（每 1% 走 1%）","e4":"好敏感，例如學生（每 1% 走 1.5%）",
+"now":"而家","after":"調整之後","rCheck":"平均消費","rGuests":"每日客人數","rSales":"每月生意額","rFoodPct":"食材成本 %","rProfit":"每月利潤","rBE":"夠本要嘅每日客人數",
+"moveSlider":"拉吓個滑桿嚟比較。","verdictAdd":"照呢個估計，調整之後每月大約多賺 {d}。","verdictCost":"照呢個估計，調整之後每月大約少賺 {d}。",
+"verdictLost":"每月大約少咗 {n} 位客。","verdictTail":"客人反應只係估計，試多幾個設定啦。",
+"menuTitle":"菜單項目","addItem":"加項目",
+"menuNote":"每碟成本即係一份餐嘅食材成本。新價錢用上面嘅價錢調整。每日碟數即係如果淨係賣呢樣嘢，每日要賣幾多碟先夠交當月固定成本。",
+"thItem":"項目","thCost":"每碟成本","thPrice":"價錢","thFC":"食材成本率","thMargin":"每碟毛利","thNew":"新價錢","thNewM":"新毛利","thPlates":"每日碟數",
+"fcNote":"食材成本率嘅顏色用經驗法則：低過 30% 係健康，30–35% 要留意，高過 35% 就偏高。","newItem":"新項目","remove":"刪除",
+"planTitle":"話我哋知你嘅計劃","planNote":"步驟會跟你嘅答案改變。",
+"optNew":"個舖位以前唔係餐廳","optNewHint":"會加改變用途許可、廚房抽油煙罩同隔油池",
+"optAlc":"我哋會賣啤酒、葡萄酒或者烈酒","optOut":"我哋想喺行人路或者路邊擺枱","optStaff":"我哋會請員工（唔止老闆自己）",
+"progTitle":"你嘅進度","clearChecks":"清除剔號","progText":"完成咗 {d}/{t} 個步驟",
+"totCost":"估計開舖成本","totTime":"估計開舖要幾耐","totSteps":"你計劃入面嘅步驟","months":"{m} 個月",
+"rmEstNote":"成本同時間範圍係作出嚟俾大家討論嘅例子，唔係報價。",
+"riskTitle":"我哋研究喺每個階段發現咗乜","riskPill":"研究發現",
+"riskNote":"每個標籤將步驟連去我哋柏克萊餐廳研究入面六個挑戰之一：訪問咗 10 位老闆、4 位員工、一位商舖經紀同市政府職員，再加 51 位居民嘅問卷。揀一個就睇到佢喺邊度出現。",
+"pathTitle":"你嘅開舖之路","pathHint":"揀一個站睇佢嘅步驟","doneCount":"完成 {d}/{t}",
+"prev":"上一步","next":"下一步","watchH":"研究發現","yourPlan":"你嘅計劃","whoLbl":"邊個負責：","free":"免費","ongoing":"持續","wk":"星期","markDone":"剔低完成",
+"resTitle":"市政資源",
+"resIntro":"我哋研究入面嘅老闆話，其實有幫手，但係好難搵。呢頁將佢哋集中喺一個地方，按我哋論文嘅五個建議分類。",
+"resVerify":"計劃同連結會變。用之前請先同各機構確認。",
+"recWhy":"點解重要","visit":"去網站","cityLink":"喺柏克萊市政府網站搵",
+"toolName":"利潤同收支平衡計算機","toolWhat":"喺呢頁追蹤成本同試吓加減價。","toolLink":"打開計算機",
+"footer":"只係例子數字。為一個關於柏克萊細餐廳結業嘅學生研究計劃而整。唔係法律、稅務或者財務意見。"
+},
+"phases":[
+["計劃盤生意","計劃","盤生意","第 1–6 個星期"],
+["搵舖位","搵","舖位","第 4–16 個星期"],
+["許可同牌照","許可","同牌照","第 8–24 個星期"],
+["裝修同設備","裝修","同設備","第 12–30 個星期"],
+["請人同培訓","請人","同培訓","第 20–32 個星期"],
+["開舖同經營落去","開舖","經營落去","第 28–36 個星期"]
+],
+"steps":{
+"plan":["寫生意計劃同預算","諗清楚菜單、客群同價錢，再做 12 個月預算。用「利潤」分頁睇吓預計每日客人數係咪穩穩超過收支平衡點。","你自己；Small Business Development Center (SBDC) 嘅免費諮詢"],
+"entity":["揀公司形式同登記","獨資、合夥、LLC 或者公司。LLC 同公司要向 California Secretary of State 登記，每年交州特許經營稅（通常係 $800）。","California Secretary of State；會計師或者律師"],
+"ein":["申請 EIN 同登記商號 (DBA)","喺網上向 IRS 申請僱主識別號碼 (EIN) 係免費嘅。如果用嘅名唔係法定名稱，要向縣政府交虛構商號聲明。","IRS；Alameda County Clerk-Recorder"],
+"fund":["搵資金同準備現金儲備","自己積蓄、SBA 貸款、社區貸款機構或者投資者。準備夠交 3–6 個月固定成本嘅儲備。","銀行、社區貸款機構、SBA 貸款機構"],
+"site":["搵舖位同睇人流","將租金同預計生意額比較。常見經驗法則係租金唔好超過生意額 6–10%。都要睇吓泊車、攞外賣同送貨方唔方便。","商舖經紀；業主"],
+"zoning":["確認分區規劃准開餐廳","簽約之前，問清楚市政府嗰個地址准唔准做飲食，同埋按你嘅地區同座位數要申請邊種許可。","City of Berkeley Planning & Development"],
+"changeuse":["申請改變用途許可","將本身唔係餐廳嘅舖改做餐廳，通常最耐又最貴。有啲許可要公告或者開聽證會。","City of Berkeley Land Use Planning；Zoning Adjustments Board"],
+"lease":["傾同簽租約","爭取裝修期免租，同埋許可唔批就可以解約嘅條款。記低續約日期。搵律師睇過。","業主；律師"],
+"bizlic":["申請柏克萊營業牌照","喺柏克萊做生意個個都要。每年嘅稅按總生意額計。","City of Berkeley Finance Department"],
+"healthplan":["交廚房圖則做衛生審查","開工之前交圖則、設備清單同菜單俾佢哋審。柏克萊有自己嘅環境衛生部門，同 Alameda 縣分開。","City of Berkeley Environmental Health Division"],
+"building":["申請建築、水喉、電力同機械許可","開工、裝抽油煙罩或者加水喉都要。通常由建築師或者判頭準備。","City of Berkeley Permit Service Center"],
+"seller":["申請銷售稅賣家許可證","登記免費。你要對應稅嘅銷售收銷售稅，按時申報。","California Department of Tax and Fee Administration (CDTFA)"],
+"abc":["申請酒牌","細餐廳最常見係啤酒同葡萄酒牌（Type 41）。全面烈酒牌（Type 47）可以貴好多。要經過公告期。","California Department of Alcoholic Beverage Control (ABC)"],
+"sidewalk":["申請行人路擺枱許可","喺行人路或者路邊擺枱要有許可，仲要交一張顯示行人通道嘅平面圖。","City of Berkeley Public Works"],
+"sign":["申請招牌許可","大部分戶外招牌要批准。有啲地區有設計規定。","City of Berkeley Planning & Development"],
+"buildout":["施工同廚房裝修","裝修、水喉、電力、地板同用餐區。本身係餐廳嘅舖改裝會平過吉舖好多。","持牌判頭"],
+"hood":["裝抽油煙罩、滅火系統同隔油池","用明火或者炸嘢要有連滅火系統嘅抽油煙罩。隔油池保護污水系統。","判頭；Berkeley Fire Department；EBMUD"],
+"equip":["買設備、細件用具同收銀系統","雪櫃、煮食線、洗碗機、備料枱同收銀系統。買二手可以慳好多。","餐廳設備供應商"],
+"foodware":["了解柏克萊即棄餐具規定","柏克萊規定堂食要用可重用餐具，外賣用品要可堆肥或者可回收，即棄杯要收費。記得預留可重用餐具同洗碗嘅預算。","City of Berkeley Zero Waste Division"],
+"employer":["登記做僱主同買勞工保險","向州政府登記薪俸稅同設定出糧系統。由第一個員工開始就一定要買勞工保險。","California EDD；保險經紀"],
+"wage":["人工唔可以低過柏克萊最低工資","柏克萊有自己嘅最低工資，高過州標準，每年七月調整。佢都有自己嘅有薪病假規定。要貼出規定嘅告示。","City of Berkeley Labor Standards"],
+"hire":["請人同寫培訓手冊","每個職位寫好職責同簡單培訓手冊，再做交叉培訓，咁一個人唔返工都唔會停。","你自己；搵工網站；Berkeley City College"],
+"foodsafety":["食物安全證書","員工入面最少要有一位 Certified Food Protection Manager。其他食物從業員要喺入職 30 日內攞 California Food Handler Card。","認可嘅培訓機構"],
+"insurance":["買責任保險同財產保險","業主通常要求入伙前睇保險證明。可以問埋營業中斷保險。","保險經紀"],
+"inspect":["通過最後檢查同攞衛生許可證","建築最後檢查、消防檢查同衛生檢查。未攞衛生許可證唔可以對外營業。","City of Berkeley Environmental Health；Berkeley Fire Department"],
+"soft":["試業同打響名堂","先請親戚朋友試業，試吓菜單同員工。叫滿意嘅客介紹朋友同喺 Instagram 分享。留意外賣平台手續費。","你自己"],
+"track":["每個星期追蹤成本","每個星期睇吓食材加人工佔生意額幾多。喺成本上升逼你加價之前，先用「利潤」分頁試吓。","你自己；你嘅會計"],
+"renewal":["準備續租","最少喺續約前一年開始睇租約條款同搵人俾意見。每年預留維修同翻新預算，唔好等間舖殘咗先算。","你自己；律師或者經紀；SBDC"]
+},
+"risks":{"cost":"成本上漲同儲備唔夠","labor":"人工成本高","city":"許可同市政服務","demand":"客人對價錢敏感","staff":"人手同留人","rent":"租約同地點"},
+"watch":[
+["市政府職員同我哋講，有啲人因為識整某樣嘢就開舖，但冇先確認有冇足夠客人肯俾錢。老闆們都講到自己嘅資金緩衝好少。",[["頭八個月每個月自己夾 $5,000–$8,000 落去維持間舖。","墨西哥捲餅舖老闆"],["每月營運成本大約 $30,000，主要係人工同食材。","咖啡店老闆"]]],
+["我哋訪問嘅商舖經紀話，柏克萊嘅市場每區都唔同。Elmwood 零售最強，市中心零售比較辛苦，San Pablo 同 University Avenue 靠專程嚟嘅客。飲食係需求最強嘅行業，特別係近大學嗰頭。",[["單車徑同巴士線取消咗大街嘅泊車位，影響靠客人自取嘅生意。靠外賣嘅餐廳應該避開市中心最旺嘅街。","商舖經紀"],["自己落手做又住喺附近嘅老闆，通常捱得最耐。","商舖經紀"]]],
+["老闆們講到許可程序複雜、牌照貴、規矩唔清楚，又冇人手處理。市政府商業辦公室每個星期大約收到五個查詢，大部分關於地點、牌照同許可。",[["有一個許可程序搞咗大約六個月，拖慢咗開舖。","餐廳老闆"],["一個垃圾圍欄工程因為額外許可要求，由預算 $6,000 變成 $10,000。","咖啡店老闆"]]],
+["舊舖要錢翻新，但生意差咗嘅老闆唔想使錢。經紀話呢個係兩難。",[["每塊俾人整爛嘅玻璃窗要成兩千美金先換到。","商舖經紀"],["將維修同翻新放入每年預算，唔好等到好急先做。","我哋嘅建議"]]],
+["人工係老闆提到最大嘅成本之一。訓練員工保持食物質素要時間，而兼職員工可能好難應付自己嘅開支。",[["人工由一間餐廳佔營收 40–45%，到另一間佔每月開支大約 75%。","老闆訪問"],["訓練一個廚師做到餐廳標準，可以要幾個月甚至幾年。","餐廳老闆"]]],
+["我哋問卷入面嘅居民將價錢同食物質素排第一，外賣排最尾。即係老闆好難加價。",[["51 人入面有 50 人話口碑會令佢哋試本地小店，41 人提到 Instagram。只有 27% 經常試新餐廳。","51 位居民問卷"],["垃圾冇收嘅時候，要一次又一次打俾市政府要求退錢，但費用照收。","餐廳老闆"]]]
+],
+"recs":[
+["加強理財規劃同成本追蹤","老闆講到價錢突然飆升（有間餅店嘅朱古力由每磅 $3 升到 $7.75），仲有幾個月要用自己積蓄交數。每個月追蹤成本可以早啲發現問題。"],
+["加強員工培訓同留人","人工係最大成本之一，換人同重新培訓好貴。清楚嘅職位手冊同交叉培訓有助保持服務穩定。"],
+["喺市政規定方面搵幫手","老闆話許可、檢查同市政服務好難搞，對英文唔流利嘅老闆就更難。可以由市政府嘅商業辦公室開始。"],
+["吸引新客","喺我哋嘅問卷入面，口碑同 Instagram 帶嚟大部分第一次幫襯。市政府計劃同本地團體可以幫手宣傳。"],
+["早啲為租約同將來做打算","續約通常係老闆決定留低、搬舖定結業嘅時候。早啲開始；如果就快退休，都要計劃好接班。"]
+],
+"res":{
+"sbdc":"提供預算、貸款、生意計劃同租約方面嘅免費一對一諮詢。",
+"score":"由有經驗嘅老闆免費做導師，可以見面或者網上。",
+"rlf":"俾可能借唔到銀行貸款嘅柏克萊生意提供貸款。",
+"aof":"提供細生意貸款同輔導嘅非牟利貸款機構。",
+"sba":"貸款計劃同經營生意嘅免費課程。",
+"bcc":"平價商業課程同職業培訓。",
+"edd":"僱主登記、薪俸稅同請人計劃。",
+"labor":"現行最低工資、有薪病假規定同工作地方要貼嘅告示。",
+"oed":"問牌照、許可、分區同搵舖位嘅第一站。",
+"permit":"建築、水喉、電力同招牌許可。",
+"envhealth":"衛生許可證、廚房圖則審查同檢查。",
+"finance":"營業牌照同營業稅。",
+"c311":"報告垃圾冇收同其他市政服務問題。",
+"cdtfa":"賣家許可證同銷售稅。",
+"sos":"登記 LLC 或者公司同交每年申報。",
+"dib":"宣傳本地小店嘅市政府計劃。",
+"visitb":"本地旅遊推廣同商戶介紹。",
+"chamber":"為會員提供培訓、交流同宣傳。",
+"districts":"柏克萊有九個商業區，包括 Downtown、Elmwood、North Shattuck、Gilman、Solano 同 University 走廊。佢哋會搞活動同一齊宣傳。",
+"legacy":"表揚喺柏克萊經營 25 年或以上嘅生意。市政府已經搵到超過 200 間。"
+}
+},
+"vi":{
+"dir":"ltr",
+"ui":{
+"eyebrow":"Nghiên cứu nhà hàng nhỏ · Berkeley, CA","langLabel":"Ngôn ngữ",
+"intro":"Công cụ cho chủ nhà hàng độc lập: máy tính lợi nhuận và điểm hòa vốn, lộ trình từng bước để mở quán ở Berkeley, và danh bạ hỗ trợ tại địa phương.",
+"estPill":"Ước tính",
+"estNote":"Các con số trong máy tính và lộ trình là ví dụ giả định. Hãy thay bằng số liệu của bạn. Các bước giấy phép chỉ mang tính hướng dẫn chung; hãy xác nhận yêu cầu và lệ phí với từng cơ quan.",
+"trNote":"Bản dịch này chưa được người bản ngữ kiểm tra. Nếu có chỗ chưa rõ, hãy chuyển sang tiếng Anh.",
+"tabMargins":"Lợi nhuận & hòa vốn","tabRoadmap":"Lộ trình mở quán","tabRes":"Nguồn hỗ trợ của thành phố",
+"yourMonth":"Tháng của bạn","resetSample":"Đặt lại ví dụ","secSales":"Doanh thu","sales":"Doanh thu hàng tháng","salesHint":"Tổng thu trước khi trừ chi phí",
+"check":"Chi tiêu trung bình mỗi khách","days":"Số ngày mở cửa mỗi tháng","secVar":"Chi phí tăng theo doanh thu",
+"food":"Chi phí thực phẩm & đồ uống","foodHint":"Nguyên liệu, đồ uống, bao bì","fees":"Phí thẻ & ứng dụng giao hàng","feesHint":"Phần trăm doanh thu",
+"secFixed":"Chi phí gần như cố định","labor":"Nhân công","laborHint":"Lương, thuế lương, phúc lợi","rent":"Tiền thuê","rentHint":"Tiền thuê, phí chung tòa nhà, thuế bất động sản",
+"util":"Điện nước","utilHint":"Gas, điện, nước, rác","other":"Các khoản khác","otherHint":"Bảo hiểm, máy tính tiền, sửa chữa, khoản vay",
+"laborNote":"Nhân công được tính là chi phí cố định vì hầu hết lịch làm việc không giảm vào ngày vắng khách. Nếu bạn điều chỉnh nhân viên theo doanh thu, điểm hòa vốn sẽ thấp hơn một chút.",
+"kProfit":"Lợi nhuận hàng tháng","kOfSales":"{p} doanh thu","kBE":"Doanh thu hòa vốn","kPerMonth":"mỗi tháng","kGuests":"Số khách mỗi ngày để hòa vốn",
+"kServe":"Bạn phục vụ khoảng {n} khách ({d})","kPrime":"Chi phí chính","kPrimeHint":"Thực phẩm + nhân công. Mục tiêu: 60–65% hoặc thấp hơn",
+"dollarTitle":"Mỗi đô la doanh thu đi đâu","dollarPer":"trên mỗi $1.00 doanh thu","dollarEmpty":"Nhập doanh thu hàng tháng để xem chi tiết.",
+"dFood":"Thực phẩm & đồ uống","dLabor":"Nhân công","dRent":"Tiền thuê","dOther":"Điện nước & khác","dFees":"Phí","dProfit":"Lợi nhuận","dLoss":"Lỗ",
+"beTitle":"Điểm hòa vốn","beSub":"Doanh thu và chi phí hàng tháng theo số khách mỗi ngày","axisGuests":"khách mỗi ngày","lSales":"Doanh thu","lCosts":"Tổng chi phí","lBE":"Hòa vốn: {n}/ngày","lYou":"Bạn: {n}",
+"priceTitle":"Thử thay đổi giá","priceLbl":"Thay đổi toàn bộ giá thực đơn","reactLbl":"Khách sẽ phản ứng thế nào?","reactHint":"Ước đoán số khách bỏ đi với mỗi 1% tăng giá",
+"e0":"Không ai để ý (mất 0% cho mỗi 1%)","e1":"Khách quen trung thành (mất 0.3% cho mỗi 1%)","e2":"Thông thường (mất 0.6% cho mỗi 1%)","e3":"Nhạy cảm về giá (mất 1% cho mỗi 1%)","e4":"Rất nhạy cảm, ví dụ sinh viên (mất 1.5% cho mỗi 1%)",
+"now":"Hiện tại","after":"Sau khi đổi","rCheck":"Chi tiêu trung bình","rGuests":"Khách mỗi ngày","rSales":"Doanh thu hàng tháng","rFoodPct":"% chi phí thực phẩm","rProfit":"Lợi nhuận hàng tháng","rBE":"Khách mỗi ngày để hòa vốn",
+"moveSlider":"Kéo thanh trượt để so sánh.","verdictAdd":"Theo ước đoán này, thay đổi giúp tăng khoảng {d} mỗi tháng.","verdictCost":"Theo ước đoán này, thay đổi làm giảm khoảng {d} mỗi tháng.",
+"verdictLost":"Bạn sẽ phục vụ ít hơn khoảng {n} khách mỗi tháng.","verdictTail":"Phản ứng của khách chỉ là ước đoán, hãy thử vài mức khác nhau.",
+"menuTitle":"Món trong thực đơn","addItem":"Thêm món",
+"menuNote":"Giá vốn mỗi đĩa là tiền nguyên liệu cho một phần ăn. Giá mới dùng mức thay đổi giá ở trên. Số đĩa mỗi ngày là số phần cần bán để trả chi phí cố định trong tháng nếu đây là món duy nhất.",
+"thItem":"Món","thCost":"Giá vốn/đĩa","thPrice":"Giá bán","thFC":"Tỷ lệ giá vốn","thMargin":"Lãi/đĩa","thNew":"Giá mới","thNewM":"Lãi mới","thPlates":"Số đĩa/ngày",
+"fcNote":"Màu tỷ lệ giá vốn theo quy tắc kinh nghiệm: dưới 30% là tốt, 30–35% cần theo dõi, trên 35% là cao.","newItem":"Món mới","remove":"Xóa",
+"planTitle":"Cho chúng tôi biết kế hoạch của bạn","planNote":"Các bước sẽ thay đổi theo câu trả lời của bạn.",
+"optNew":"Mặt bằng trước đây không phải nhà hàng","optNewHint":"Thêm giấy phép đổi mục đích sử dụng, chụp hút khói bếp và bể tách mỡ",
+"optAlc":"Chúng tôi sẽ bán bia, rượu vang hoặc rượu mạnh","optOut":"Chúng tôi muốn đặt bàn trên vỉa hè hoặc parklet","optStaff":"Chúng tôi sẽ thuê nhân viên (không chỉ chủ quán)",
+"progTitle":"Tiến độ của bạn","clearChecks":"Xóa dấu tích","progText":"Đã xong {d}/{t} bước",
+"totCost":"Chi phí khởi nghiệp ước tính","totTime":"Thời gian ước tính để mở","totSteps":"Số bước trong kế hoạch","months":"{m} tháng",
+"rmEstNote":"Khoảng chi phí và thời gian là ví dụ giả định để thảo luận, không phải báo giá.",
+"riskTitle":"Những gì nghiên cứu của chúng tôi tìm thấy trên đường đi","riskPill":"Từ nghiên cứu",
+"riskNote":"Mỗi nhãn liên kết một bước với một trong sáu thách thức từ nghiên cứu nhà hàng ở Berkeley của chúng tôi: phỏng vấn 10 chủ quán, 4 nhân viên, một môi giới bất động sản thương mại và nhân viên Thành phố, cùng khảo sát 51 cư dân. Chọn một nhãn để xem nó xuất hiện ở đâu.",
+"pathTitle":"Con đường mở quán","pathHint":"Chọn một điểm dừng để xem các bước","doneCount":"Xong {d}/{t}",
+"prev":"Trước","next":"Tiếp","watchH":"Từ nghiên cứu","yourPlan":"Kế hoạch của bạn","whoLbl":"Cơ quan phụ trách:","free":"Miễn phí","ongoing":"Liên tục","wk":"tuần","markDone":"Đánh dấu đã xong",
+"resTitle":"Nguồn hỗ trợ của thành phố",
+"resIntro":"Các chủ quán trong nghiên cứu nói rằng có sự hỗ trợ nhưng rất khó tìm. Trang này gom tất cả vào một chỗ, sắp xếp theo năm khuyến nghị trong bài nghiên cứu của chúng tôi.",
+"resVerify":"Chương trình và đường dẫn có thể thay đổi. Hãy xác nhận chi tiết với từng tổ chức trước khi dựa vào.",
+"recWhy":"Vì sao quan trọng","visit":"Truy cập trang web","cityLink":"Tìm trên trang web Thành phố Berkeley",
+"toolName":"Máy tính lợi nhuận & hòa vốn","toolWhat":"Theo dõi chi phí và thử thay đổi giá trên trang này.","toolLink":"Mở máy tính",
+"footer":"Chỉ là số liệu ví dụ. Được làm cho một dự án nghiên cứu của sinh viên về việc các nhà hàng nhỏ ở Berkeley đóng cửa. Không phải tư vấn pháp lý, thuế hay tài chính."
+},
+"phases":[
+["Lập kế hoạch kinh doanh","LẬP KẾ","HOẠCH","Tuần 1–6"],
+["Tìm mặt bằng","TÌM","MẶT BẰNG","Tuần 4–16"],
+["Giấy phép","GIẤY PHÉP","& CHỨNG NHẬN","Tuần 8–24"],
+["Xây dựng & trang bị","XÂY DỰNG","& TRANG BỊ","Tuần 12–30"],
+["Tuyển dụng & đào tạo","TUYỂN DỤNG","& ĐÀO TẠO","Tuần 20–32"],
+["Khai trương & duy trì","KHAI TRƯƠNG","& DUY TRÌ","Tuần 28–36"]
+],
+"steps":{
+"plan":["Viết kế hoạch kinh doanh và ngân sách","Xác định thực đơn, khách hàng và giá, rồi lập ngân sách 12 tháng. Dùng thẻ Lợi nhuận để kiểm tra số khách dự kiến mỗi ngày có vượt điểm hòa vốn với khoảng dư an toàn.","Bạn; tư vấn miễn phí từ Small Business Development Center (SBDC)"],
+"entity":["Chọn loại hình pháp lý và đăng ký","Chủ sở hữu duy nhất, hợp danh, LLC hoặc công ty. LLC và công ty đăng ký với California Secretary of State và đóng thuế nhượng quyền tiểu bang hằng năm (thường là $800).","California Secretary of State; kế toán hoặc luật sư"],
+"ein":["Xin EIN và đăng ký tên thương mại (DBA)","Mã số định danh chủ lao động (EIN) từ IRS được cấp miễn phí trực tuyến. Nếu dùng tên khác tên pháp lý, hãy nộp bản khai tên thương mại với quận.","IRS; Alameda County Clerk-Recorder"],
+"fund":["Chuẩn bị vốn và quỹ dự phòng","Tiền tiết kiệm, khoản vay SBA, tổ chức cho vay cộng đồng hoặc nhà đầu tư. Chuẩn bị quỹ dự phòng đủ trả 3–6 tháng chi phí cố định.","Ngân hàng, tổ chức cho vay cộng đồng, bên cho vay SBA"],
+"site":["Tìm mặt bằng và xem lượng người qua lại","So sánh tiền thuê với doanh thu dự kiến. Quy tắc thông dụng là tiền thuê không quá 6–10% doanh thu. Kiểm tra cả chỗ đậu xe, chỗ lấy đồ và đường giao hàng.","Môi giới thương mại; chủ nhà"],
+"zoning":["Xác nhận quy hoạch cho phép mở nhà hàng","Trước khi ký, hỏi Thành phố xem địa chỉ đó có được kinh doanh ăn uống không và cần giấy phép nào cho khu vực và số ghế của bạn.","City of Berkeley Planning & Development"],
+"changeuse":["Xin giấy phép đổi mục đích sử dụng","Biến mặt bằng không phải nhà hàng thành nhà hàng thường mất nhiều thời gian và tiền nhất. Một số giấy phép cần thông báo công khai hoặc phiên điều trần.","City of Berkeley Land Use Planning; Zoning Adjustments Board"],
+"lease":["Thương lượng và ký hợp đồng thuê","Đề nghị miễn tiền thuê trong thời gian sửa chữa và điều khoản cho phép rút lui nếu bị từ chối giấy phép. Ghi lại ngày gia hạn. Nhờ luật sư xem xét.","Chủ nhà; luật sư"],
+"bizlic":["Xin giấy phép kinh doanh của Berkeley","Mọi doanh nghiệp ở Berkeley đều cần. Thuế hằng năm tính theo tổng doanh thu.","City of Berkeley Finance Department"],
+"healthplan":["Nộp bản vẽ bếp để thẩm định y tế","Gửi bản vẽ mặt bằng, danh sách thiết bị và thực đơn để thẩm định trước khi xây. Berkeley có bộ phận Y tế Môi trường riêng, tách khỏi quận Alameda.","City of Berkeley Environmental Health Division"],
+"building":["Xin giấy phép xây dựng, ống nước, điện và cơ khí","Cần khi xây dựng, lắp chụp hút khói hoặc thêm đường ống. Thường do kiến trúc sư hoặc nhà thầu chuẩn bị.","City of Berkeley Permit Service Center"],
+"seller":["Xin giấy phép bán hàng để thu thuế","Đăng ký miễn phí. Bạn thu thuế bán hàng trên hàng chịu thuế và khai báo theo lịch.","California Department of Tax and Fee Administration (CDTFA)"],
+"abc":["Xin giấy phép bán rượu","Giấy phép bia và rượu vang (Type 41) phổ biến nhất với nhà hàng nhỏ. Giấy phép rượu mạnh đầy đủ (Type 47) có thể đắt hơn nhiều. Có thời gian niêm yết công khai.","California Department of Alcoholic Beverage Control (ABC)"],
+"sidewalk":["Xin giấy phép đặt bàn trên vỉa hè","Đặt bàn trên vỉa hè hoặc parklet cần giấy phép và sơ đồ cho thấy lối đi trống cho người đi bộ.","City of Berkeley Public Works"],
+"sign":["Xin giấy phép bảng hiệu","Hầu hết bảng hiệu ngoài trời cần được duyệt. Một số khu có quy định thiết kế.","City of Berkeley Planning & Development"],
+"buildout":["Thi công và sửa sang bếp","Hoàn thiện, ống nước, điện, sàn và khu ăn uống. Mặt bằng từng là nhà hàng sẽ rẻ hơn nhiều so với mặt bằng trống.","Nhà thầu có giấy phép"],
+"hood":["Lắp chụp hút khói, hệ thống chữa cháy và bể tách mỡ","Nấu bằng lửa hoặc dầu mỡ cần chụp hút khói có hệ thống chữa cháy. Bể tách mỡ bảo vệ hệ thống cống.","Nhà thầu; Berkeley Fire Department; EBMUD"],
+"equip":["Mua thiết bị, dụng cụ và máy tính tiền","Tủ lạnh, dây chuyền nấu, máy rửa chén, bàn sơ chế và hệ thống tính tiền. Thiết bị cũ có thể giảm chi phí đáng kể.","Nhà cung cấp thiết bị nhà hàng"],
+"foodware":["Chuẩn bị cho quy định đồ dùng một lần của Berkeley","Berkeley yêu cầu chén đĩa dùng lại cho khách ăn tại chỗ, đồ mang đi phải ủ phân được hoặc tái chế được, và thu phí ly dùng một lần. Hãy dự trù đồ dùng lại và việc rửa chén.","City of Berkeley Zero Waste Division"],
+"employer":["Đăng ký làm chủ lao động và mua bảo hiểm tai nạn lao động","Đăng ký thuế lương với tiểu bang và thiết lập bảng lương. Bảo hiểm tai nạn lao động là bắt buộc từ nhân viên đầu tiên.","California EDD; đại lý bảo hiểm"],
+"wage":["Trả ít nhất mức lương tối thiểu của Berkeley","Berkeley có mức lương tối thiểu riêng, cao hơn của tiểu bang, và cập nhật mỗi tháng Bảy. Berkeley cũng có quy định nghỉ ốm có lương riêng. Hãy dán các thông báo bắt buộc.","City of Berkeley Labor Standards"],
+"hire":["Tuyển nhân viên và viết tài liệu đào tạo","Viết mô tả công việc và sổ tay đào tạo đơn giản cho từng vị trí, và đào tạo chéo để một người vắng không làm ngừng phục vụ.","Bạn; trang tuyển dụng; Berkeley City College"],
+"foodsafety":["Chứng nhận an toàn thực phẩm","Ít nhất một Certified Food Protection Manager trong nhân viên. Các nhân viên thực phẩm khác cần California Food Handler Card trong vòng 30 ngày kể từ khi được thuê.","Đơn vị đào tạo được công nhận"],
+"insurance":["Mua bảo hiểm trách nhiệm và tài sản","Chủ nhà thường yêu cầu giấy chứng nhận trước khi dọn vào. Hãy hỏi về bảo hiểm gián đoạn kinh doanh.","Đại lý bảo hiểm"],
+"inspect":["Qua kiểm tra cuối cùng và nhận giấy phép y tế","Kiểm tra xây dựng cuối, kiểm tra phòng cháy và kiểm tra y tế. Bạn không được phục vụ khách cho đến khi có giấy phép y tế.","City of Berkeley Environmental Health; Berkeley Fire Department"],
+"soft":["Mở cửa thử và quảng bá","Một buổi phục vụ cho bạn bè và gia đình giúp thử thực đơn và nhân viên. Nhờ khách hài lòng giới thiệu bạn bè và đăng lên Instagram. Theo dõi phí ứng dụng giao hàng.","Bạn"],
+"track":["Theo dõi chi phí mỗi tuần","Mỗi tuần kiểm tra thực phẩm cộng nhân công so với doanh thu. Dùng thẻ Lợi nhuận để thử thay đổi giá trước khi chi phí tăng buộc bạn phải làm.","Bạn; người giữ sổ sách"],
+"renewal":["Chuẩn bị gia hạn hợp đồng thuê","Bắt đầu xem lại điều khoản ít nhất một năm trước khi gia hạn và xin tư vấn. Dự trù chi phí sửa chữa và nâng cấp mỗi năm để mặt tiền không xuống cấp.","Bạn; luật sư hoặc môi giới; SBDC"]
+},
+"risks":{"cost":"Chi phí tăng & dự phòng mỏng","labor":"Chi phí nhân công cao","city":"Giấy phép & dịch vụ thành phố","demand":"Khách nhạy cảm về giá","staff":"Nhân sự & giữ chân","rent":"Hợp đồng thuê & vị trí"},
+"watch":[
+["Nhân viên Thành phố cho biết có người mở quán vì giỏi làm một món, nhưng chưa kiểm tra xem có đủ khách sẵn sàng trả tiền không. Các chủ quán cũng kể họ có rất ít khoản đệm tài chính.",[["Bỏ $5,000–$8,000 tiền riêng mỗi tháng trong tám tháng đầu để giữ quán mở cửa.","Chủ tiệm taco"],["Chi phí hoạt động khoảng $30,000 mỗi tháng, chủ yếu là lương và nguyên liệu.","Chủ quán cà phê"]]],
+["Môi giới thương mại chúng tôi phỏng vấn nói thị trường Berkeley khác nhau theo khu. Elmwood có bán lẻ mạnh nhất, bán lẻ ở Downtown gặp khó, còn San Pablo và University Avenue dựa vào khách đến có chủ đích. Ăn uống là nhu cầu mạnh nhất, nhất là gần trường đại học.",[["Làn xe đạp và xe buýt đã lấy mất chỗ đậu xe trên các đường lớn, gây khó cho quán dựa vào khách đến lấy đồ. Nhà hàng dựa vào giao hàng nên tránh các đường đông nhất ở trung tâm.","Môi giới thương mại"],["Chủ tự điều hành quán và sống gần đó thường trụ được lâu nhất.","Môi giới thương mại"]]],
+["Các chủ quán kể về giấy phép phức tạp, lệ phí cao và quy định không rõ ràng, trong khi không có người lo việc này. Văn phòng doanh nghiệp của Thành phố nhận khoảng năm câu hỏi mỗi tuần, chủ yếu về vị trí, giấy phép kinh doanh và giấy phép xây dựng.",[["Một quy trình xin giấy phép mất khoảng sáu tháng và làm chậm việc khai trương.","Chủ nhà hàng"],["Một công trình rào chắn thùng rác tăng từ dự tính $6,000 lên $10,000 vì yêu cầu giấy phép thêm.","Chủ quán cà phê"]]],
+["Mặt tiền cũ cần tiền để làm mới, nhưng chủ quán có doanh thu giảm thường ngần ngại chi. Người môi giới gọi đó là con dao hai lưỡi.",[["Mỗi cửa kính bị phá hoại tốn vài nghìn đô để thay.","Môi giới thương mại"],["Đưa sửa chữa và nâng cấp vào ngân sách hằng năm thay vì chờ đến khi khẩn cấp.","Khuyến nghị của chúng tôi"]]],
+["Nhân công là một trong những chi phí lớn nhất mà chủ quán nêu ra. Đào tạo nhân viên để giữ chất lượng món ăn ổn định cần thời gian, và nhân viên bán thời gian có thể khó trang trải chi tiêu.",[["Chi phí nhân công từ 40–45% doanh thu ở một nhà hàng đến khoảng 75% chi phí hàng tháng ở nơi khác.","Phỏng vấn chủ quán"],["Đào tạo một đầu bếp đạt tiêu chuẩn của nhà hàng có thể mất nhiều tháng, thậm chí nhiều năm.","Chủ nhà hàng"]]],
+["Cư dân trong khảo sát xếp giá cả và chất lượng món ăn là lý do hàng đầu khi chọn nơi ăn, còn giao hàng xếp cuối. Điều đó khiến việc tăng giá rất khó.",[["50 trên 51 người nói lời giới thiệu truyền miệng khiến họ thử một quán địa phương, và 41 người nhắc đến Instagram. Chỉ 27% thường xuyên thử nhà hàng mới.","Khảo sát 51 cư dân"],["Rác bị bỏ sót khiến chủ quán phải gọi Thành phố nhiều lần để xin hoàn tiền trong khi phí vẫn bị tính.","Chủ nhà hàng"]]]
+],
+"recs":[
+["Lập kế hoạch tài chính và theo dõi chi phí","Các chủ quán kể về giá tăng đột ngột (sô-cô-la ở một tiệm bánh tăng từ $3 lên $7.75 mỗi pound) và nhiều tháng phải trả hóa đơn bằng tiền tiết kiệm. Theo dõi chi phí hằng tháng giúp bạn thấy vấn đề sớm."],
+["Tăng cường đào tạo và giữ chân nhân viên","Nhân công là một trong những chi phí lớn nhất, và việc thay người, đào tạo lại rất tốn kém. Tài liệu công việc rõ ràng và đào tạo chéo giúp duy trì phục vụ ổn định."],
+["Nhận hỗ trợ về các yêu cầu của thành phố","Các chủ quán nói giấy phép, kiểm tra và dịch vụ thành phố rất khó xoay xở, nhất là với người không thạo tiếng Anh. Hãy bắt đầu với văn phòng doanh nghiệp của Thành phố."],
+["Thu hút khách mới","Trong khảo sát của chúng tôi, lời giới thiệu truyền miệng và Instagram mang lại phần lớn lượt khách đầu tiên. Chương trình của Thành phố và các nhóm địa phương có thể giúp quảng bá."],
+["Lên kế hoạch sớm cho hợp đồng thuê và tương lai","Lúc gia hạn hợp đồng thường là lúc nhiều chủ quán quyết định ở lại, chuyển đi hay đóng cửa. Hãy bắt đầu sớm, và lên kế hoạch kế nhiệm nếu bạn sắp nghỉ hưu."]
+],
+"res":{
+"sbdc":"Tư vấn riêng miễn phí về ngân sách, khoản vay, kế hoạch kinh doanh và hợp đồng thuê.",
+"score":"Cố vấn miễn phí từ các chủ doanh nghiệp giàu kinh nghiệm, gặp trực tiếp hoặc trực tuyến.",
+"rlf":"Khoản vay cho doanh nghiệp ở Berkeley có thể không đủ điều kiện vay ngân hàng.",
+"aof":"Tổ chức cho vay phi lợi nhuận cung cấp khoản vay và huấn luyện cho doanh nghiệp nhỏ.",
+"sba":"Chương trình cho vay và khóa học miễn phí về điều hành doanh nghiệp.",
+"bcc":"Lớp kinh doanh giá phải chăng và đào tạo nghề.",
+"edd":"Đăng ký chủ lao động, thuế lương và chương trình tuyển dụng.",
+"labor":"Mức lương tối thiểu hiện hành, quy định nghỉ ốm có lương và thông báo bắt buộc tại nơi làm việc.",
+"oed":"Nơi đầu tiên để hỏi về giấy phép kinh doanh, giấy phép, quy hoạch và tìm mặt bằng.",
+"permit":"Giấy phép xây dựng, ống nước, điện và bảng hiệu.",
+"envhealth":"Giấy phép y tế, thẩm định bản vẽ bếp và kiểm tra.",
+"finance":"Giấy phép kinh doanh và thuế kinh doanh.",
+"c311":"Báo rác bị bỏ sót và các vấn đề dịch vụ khác của thành phố.",
+"cdtfa":"Giấy phép bán hàng và thuế bán hàng.",
+"sos":"Đăng ký LLC hoặc công ty và nộp báo cáo hằng năm.",
+"dib":"Chương trình của Thành phố quảng bá doanh nghiệp địa phương.",
+"visitb":"Quảng bá du lịch địa phương và danh sách doanh nghiệp.",
+"chamber":"Đào tạo, kết nối và quảng bá cho hội viên.",
+"districts":"Berkeley có chín khu thương mại, gồm Downtown, Elmwood, North Shattuck, Gilman, Solano và hành lang University. Các khu này tổ chức sự kiện và quảng bá chung.",
+"legacy":"Vinh danh doanh nghiệp ở Berkeley hoạt động từ 25 năm trở lên. Thành phố đã xác định hơn 200 doanh nghiệp."
+}
+},
+"ko":{
+"dir":"ltr",
+"ui":{
+"eyebrow":"소규모 식당 연구 · 캘리포니아주 버클리","langLabel":"언어",
+"intro":"독립 식당 운영자를 위한 도구: 마진 및 손익분기 계산기, 버클리 창업 단계별 로드맵, 지역 지원 기관 안내.",
+"estPill":"추정치",
+"estNote":"계산기와 로드맵의 금액은 모두 가상의 예시입니다. 실제 수치로 바꿔 입력하세요. 인허가 단계는 일반적인 안내이므로 요건과 수수료는 각 기관에 확인하세요.",
+"trNote":"이 번역은 아직 원어민 검토를 거치지 않았습니다. 이해가 어려운 부분은 영어로 전환해 확인하세요.",
+"tabMargins":"마진 및 손익분기","tabRoadmap":"창업 로드맵","tabRes":"시 지원 자원",
+"yourMonth":"월간 수치","resetSample":"예시로 되돌리기","secSales":"매출","sales":"월 매출","salesHint":"비용 차감 전 총수입",
+"check":"고객 1인당 평균 결제액","days":"월 영업일 수","secVar":"매출에 따라 늘어나는 비용",
+"food":"식재료 및 음료 원가","foodHint":"식재료, 음료, 포장재","fees":"카드 및 배달앱 수수료","feesHint":"매출 대비 비율",
+"secFixed":"거의 일정한 비용","labor":"인건비","laborHint":"임금, 급여세, 복리후생","rent":"임대료","rentHint":"임대료, 건물 공용비, 재산세",
+"util":"공과금","utilHint":"가스, 전기, 수도, 쓰레기","other":"기타","otherHint":"보험, POS, 수리, 대출 상환",
+"laborNote":"한가한 날에도 근무표가 크게 줄지 않기 때문에 인건비는 고정비로 계산합니다. 매출에 맞춰 인원을 조정한다면 손익분기점이 조금 낮아집니다.",
+"kProfit":"월 이익","kOfSales":"매출의 {p}","kBE":"손익분기 매출","kPerMonth":"월","kGuests":"손익분기 일일 고객 수",
+"kServe":"현재 약 {n}명 ({d})","kPrime":"프라임 코스트","kPrimeHint":"식재료 + 인건비. 목표 60–65% 이하",
+"dollarTitle":"매출 1달러가 쓰이는 곳","dollarPer":"매출 $1.00당","dollarEmpty":"월 매출을 입력하면 내역이 표시됩니다.",
+"dFood":"식재료 및 음료","dLabor":"인건비","dRent":"임대료","dOther":"공과금 및 기타","dFees":"수수료","dProfit":"이익","dLoss":"손실",
+"beTitle":"손익분기점","beSub":"일일 고객 수에 따른 월 매출과 비용","axisGuests":"일일 고객 수","lSales":"매출","lCosts":"총비용","lBE":"손익분기: 하루 {n}명","lYou":"현재: {n}",
+"priceTitle":"가격 변경 시험해 보기","priceLbl":"전체 메뉴 가격 변경","reactLbl":"고객은 어떻게 반응할까요?","reactHint":"가격 1% 인상마다 오지 않게 될 고객 비율 추정",
+"e0":"아무도 모름 (1%당 0% 감소)","e1":"충성 단골 (1%당 0.3% 감소)","e2":"보통 (1%당 0.6% 감소)","e3":"가격에 민감 (1%당 1% 감소)","e4":"매우 민감, 예: 학생 (1%당 1.5% 감소)",
+"now":"현재","after":"변경 후","rCheck":"평균 결제액","rGuests":"일일 고객 수","rSales":"월 매출","rFoodPct":"식재료 원가율","rProfit":"월 이익","rBE":"손익분기 일일 고객 수",
+"moveSlider":"슬라이더를 움직여 비교해 보세요.","verdictAdd":"이 추정대로라면 변경 후 월 약 {d} 증가합니다.","verdictCost":"이 추정대로라면 변경 후 월 약 {d} 감소합니다.",
+"verdictLost":"한 달에 고객이 약 {n}명 줄어듭니다.","verdictTail":"고객 반응은 추정치이니 여러 설정으로 시험해 보세요.",
+"menuTitle":"메뉴 품목","addItem":"품목 추가",
+"menuNote":"접시당 원가는 1인분 식재료 비용입니다. 새 가격은 위의 가격 변경을 적용합니다. 하루 판매량은 이 메뉴만 판다고 할 때 월 고정비를 충당하려면 하루에 몇 접시를 팔아야 하는지를 뜻합니다.",
+"thItem":"품목","thCost":"접시당 원가","thPrice":"가격","thFC":"원가율","thMargin":"접시당 마진","thNew":"새 가격","thNewM":"새 마진","thPlates":"하루 판매량",
+"fcNote":"원가율 색상은 경험칙을 따릅니다: 30% 미만은 양호, 30–35%는 주의, 35% 초과는 높음.","newItem":"새 품목","remove":"삭제",
+"planTitle":"계획을 알려 주세요","planNote":"답변에 따라 단계가 달라집니다.",
+"optNew":"이전에 식당이 아니었던 공간입니다","optNewHint":"용도 변경 허가, 주방 후드, 그리스 트랩이 추가됩니다",
+"optAlc":"맥주, 와인 또는 주류를 판매할 예정입니다","optOut":"보도나 파클릿에 좌석을 두고 싶습니다","optStaff":"직원을 고용할 예정입니다 (업주 외)",
+"progTitle":"진행 상황","clearChecks":"체크 지우기","progText":"{t}단계 중 {d}단계 완료",
+"totCost":"예상 창업 비용","totTime":"예상 오픈 소요 기간","totSteps":"내 계획의 단계 수","months":"{m}개월",
+"rmEstNote":"비용과 기간 범위는 논의를 위한 가상의 예시이며 견적이 아닙니다.",
+"riskTitle":"단계별로 우리 연구가 발견한 것","riskPill":"연구 결과",
+"riskNote":"각 태그는 단계를 버클리 식당 연구에서 확인한 여섯 가지 과제 중 하나와 연결합니다. 연구에는 업주 10명, 직원 4명, 상업용 부동산 중개인, 시 직원 인터뷰와 주민 51명 설문이 포함됩니다. 하나를 선택하면 해당 단계가 강조됩니다.",
+"pathTitle":"창업까지의 길","pathHint":"정류장을 선택하면 단계를 볼 수 있습니다","doneCount":"{d}/{t} 완료",
+"prev":"이전","next":"다음","watchH":"연구 결과","yourPlan":"내 계획","whoLbl":"담당 기관:","free":"무료","ongoing":"지속","wk":"주","markDone":"완료 표시",
+"resTitle":"시 지원 자원",
+"resIntro":"연구에 참여한 업주들은 도움은 있지만 찾기가 어렵다고 말했습니다. 이 페이지는 그 자원을 한곳에 모아 논문의 다섯 가지 권고에 따라 정리했습니다.",
+"resVerify":"프로그램과 링크는 바뀔 수 있습니다. 이용하기 전에 각 기관에 세부 사항을 확인하세요.",
+"recWhy":"중요한 이유","visit":"웹사이트 방문","cityLink":"버클리시 웹사이트에서 찾기",
+"toolName":"마진 및 손익분기 계산기","toolWhat":"이 페이지에서 비용을 관리하고 가격 변경을 시험해 보세요.","toolLink":"계산기 열기",
+"footer":"예시 수치일 뿐입니다. 버클리 소규모 식당 폐업에 관한 학생 연구 프로젝트를 위해 만들었습니다. 법률, 세무, 재무 조언이 아닙니다."
+},
+"phases":[
+["사업 계획","사업","계획","1–6주"],
+["입지 찾기","입지","찾기","4–16주"],
+["인허가","인허가","및 면허","8–24주"],
+["공사 및 설비","공사","및 설비","12–30주"],
+["채용 및 교육","채용","및 교육","20–32주"],
+["오픈 및 운영 유지","오픈","및 운영","28–36주"]
+],
+"steps":{
+"plan":["사업 계획서와 예산 작성","메뉴, 고객층, 가격을 정하고 12개월 예산을 세우세요. 마진 탭에서 예상 일일 고객 수가 손익분기점을 여유 있게 넘는지 확인하세요.","본인; Small Business Development Center (SBDC) 무료 상담"],
+"entity":["법인 형태 선택 및 등록","개인사업자, 파트너십, LLC 또는 법인. LLC와 법인은 California Secretary of State에 등록하고 매년 주 프랜차이즈세(보통 $800)를 냅니다.","California Secretary of State; 회계사 또는 변호사"],
+"ein":["EIN 발급 및 상호 등록 (DBA)","IRS의 고용주 식별번호(EIN)는 온라인에서 무료로 발급됩니다. 법적 이름과 다른 상호를 쓰면 카운티에 가칭 상호 신고서를 제출하세요.","IRS; Alameda County Clerk-Recorder"],
+"fund":["자금 조달 및 현금 비축","저축, SBA 대출, 지역 대출 기관 또는 투자자. 고정비 3–6개월분을 감당할 비상금을 마련하세요.","은행, 지역 대출 기관, SBA 대출 기관"],
+"site":["매장 찾기 및 유동 인구 확인","임대료를 예상 매출과 비교하세요. 흔히 임대료는 매출의 6–10% 이하가 좋다고 봅니다. 주차, 픽업, 배달 접근성도 확인하세요.","상업용 부동산 중개인; 건물주"],
+"zoning":["용도 지역상 식당 영업 가능 여부 확인","계약 전에 해당 주소에서 음식점 영업이 가능한지, 지역과 좌석 수에 따라 어떤 허가가 필요한지 시에 문의하세요.","City of Berkeley Planning & Development"],
+"changeuse":["용도 변경 허가 받기","식당이 아니던 공간을 식당으로 바꾸는 일은 보통 가장 오래 걸리고 비용도 가장 많이 듭니다. 일부 허가는 공고나 공청회가 필요합니다.","City of Berkeley Land Use Planning; Zoning Adjustments Board"],
+"lease":["임대차 계약 협상 및 체결","공사 기간 무상 임대와 허가가 거부되면 해지할 수 있는 조항을 요청하세요. 갱신 날짜를 기록하고 변호사 검토를 받으세요.","건물주; 변호사"],
+"bizlic":["버클리 사업자 면허 받기","버클리의 모든 사업체에 필요합니다. 연간 세금은 총매출을 기준으로 합니다.","City of Berkeley Finance Department"],
+"healthplan":["주방 도면 위생 심사 제출","공사 전에 평면도, 장비 목록, 메뉴를 제출해 심사를 받으세요. 버클리는 알라메다 카운티와 별도로 자체 환경보건과를 운영합니다.","City of Berkeley Environmental Health Division"],
+"building":["건축, 배관, 전기, 기계 허가 받기","공사, 후드 설치, 배관 추가 시 필요합니다. 보통 건축가나 시공업체가 준비합니다.","City of Berkeley Permit Service Center"],
+"seller":["판매세 판매자 허가 받기","등록은 무료입니다. 과세 대상 판매에 판매세를 걷고 정해진 일정에 신고합니다.","California Department of Tax and Fee Administration (CDTFA)"],
+"abc":["주류 면허 신청","소규모 식당에는 맥주·와인 면허(Type 41)가 가장 흔합니다. 전체 주류 면허(Type 47)는 훨씬 비쌀 수 있습니다. 공고 기간이 있습니다.","California Department of Alcoholic Beverage Control (ABC)"],
+"sidewalk":["보도 좌석 허가 받기","보도나 파클릿에 테이블을 두려면 허가와 보행 공간을 보여 주는 배치도가 필요합니다.","City of Berkeley Public Works"],
+"sign":["간판 허가 받기","대부분의 옥외 간판은 승인이 필요합니다. 일부 지역에는 디자인 규정이 있습니다.","City of Berkeley Planning & Development"],
+"buildout":["공사 및 주방 시공","마감, 배관, 전기, 바닥, 홀. 이전에 식당이던 공간은 빈 공간보다 개조 비용이 훨씬 적게 듭니다.","면허 있는 시공업체"],
+"hood":["후드, 소화 설비, 그리스 트랩 설치","불이나 기름을 쓰는 조리에는 소화 설비가 달린 환기 후드가 필요합니다. 그리스 트랩은 하수도를 보호합니다.","시공업체; Berkeley Fire Department; EBMUD"],
+"equip":["장비, 소도구, POS 구입","냉장 설비, 조리 라인, 식기세척기, 작업대, POS 시스템. 중고 장비로 비용을 크게 줄일 수 있습니다.","식당 장비 공급업체"],
+"foodware":["버클리 일회용품 규정 준비","버클리는 매장 식사에 다회용 식기를, 포장에는 퇴비화 또는 재활용 가능 용기를 요구하고 일회용 컵에 요금을 부과합니다. 다회용품과 설거지 비용을 예산에 넣으세요.","City of Berkeley Zero Waste Division"],
+"employer":["고용주 등록 및 산재보험 가입","주에 급여세를 등록하고 급여 시스템을 마련하세요. 첫 직원부터 산재보험 가입이 의무입니다.","California EDD; 보험 중개인"],
+"wage":["버클리 최저임금 이상 지급","버클리는 주보다 높은 자체 최저임금을 두고 매년 7월에 조정합니다. 유급 병가 규정도 따로 있습니다. 필수 고지문을 게시하세요.","City of Berkeley Labor Standards"],
+"hire":["직원 채용 및 교육 자료 작성","직무별 업무 설명서와 간단한 교육 매뉴얼을 만들고, 한 명이 빠져도 운영이 멈추지 않도록 교차 교육을 하세요.","본인; 구인 사이트; Berkeley City College"],
+"foodsafety":["식품 안전 인증","직원 중 최소 한 명은 Certified Food Protection Manager여야 합니다. 다른 식품 종사자는 채용 후 30일 이내에 California Food Handler Card가 필요합니다.","공인 교육 기관"],
+"insurance":["배상책임보험 및 재산보험 가입","건물주는 보통 입주 전에 보험 증명을 요구합니다. 영업 중단 보험도 문의하세요.","보험 중개인"],
+"inspect":["최종 검사 통과 및 위생 허가 받기","건축 최종 검사, 소방 검사, 위생 검사. 위생 허가가 나오기 전에는 영업할 수 없습니다.","City of Berkeley Environmental Health; Berkeley Fire Department"],
+"soft":["가오픈 및 홍보","지인과 가족을 위한 가오픈으로 메뉴와 직원을 점검하세요. 만족한 손님에게 지인 추천과 인스타그램 게시를 부탁하세요. 배달앱 수수료를 주시하세요.","본인"],
+"track":["매주 비용 점검","매주 식재료와 인건비가 매출에서 차지하는 비율을 확인하세요. 비용 상승에 떠밀리기 전에 마진 탭에서 가격 변경을 시험해 보세요.","본인; 장부 담당자"],
+"renewal":["임대 갱신 준비","갱신 최소 1년 전부터 계약 조건을 검토하고 조언을 구하세요. 매장이 낡지 않도록 매년 수리와 개선 예산을 잡으세요.","본인; 변호사 또는 중개인; SBDC"]
+},
+"risks":{"cost":"비용 상승과 부족한 비상금","labor":"높은 인건비","city":"인허가와 시 행정 서비스","demand":"가격에 민감한 고객","staff":"인력 확보와 유지","rent":"임대차와 입지"},
+"watch":[
+["시 직원은 일부 사람들이 무언가를 잘 만든다는 이유만으로, 충분한 고객이 돈을 낼지 확인하지 않고 창업한다고 말했습니다. 업주들도 재정적 여유가 거의 없었다고 했습니다.",[["처음 8개월 동안 매달 개인 돈 $5,000–$8,000을 넣어 가게를 유지했습니다.","타코 가게 업주"],["월 운영비 약 $30,000, 대부분 임금과 식재료.","카페 업주"]]],
+["인터뷰한 상업용 부동산 중개인은 버클리 시장이 동네마다 다르다고 했습니다. Elmwood는 소매가 가장 강하고, 다운타운 소매는 고전하며, San Pablo와 University Avenue는 일부러 찾아오는 손님에 의존합니다. 음식점 수요가 가장 강하며 특히 캠퍼스 근처가 그렇습니다.",[["자전거·버스 전용차로로 주요 도로의 주차 공간이 줄어 픽업에 의존하는 가게가 타격을 받습니다. 배달 의존 식당은 다운타운의 가장 붐비는 거리를 피하는 것이 좋습니다.","상업용 부동산 중개인"],["직접 운영하며 근처에 사는 업주가 가장 오래 버팁니다.","상업용 부동산 중개인"]]],
+["업주들은 복잡한 인허가, 비싼 면허, 불분명한 규정을 처리할 인력이 없다고 했습니다. 시 사업 지원 사무소는 주당 약 다섯 건의 문의를 받으며 대부분 입지, 면허, 허가에 관한 것입니다.",[["한 허가 절차에 약 6개월이 걸려 오픈이 늦어졌습니다.","식당 업주"],["쓰레기 보관 시설 공사가 추가 허가 요건 때문에 예상 $6,000에서 $10,000로 늘었습니다.","카페 업주"]]],
+["오래된 매장은 새 단장에 돈이 들지만, 매출이 줄어든 업주는 지출을 망설입니다. 중개인은 이를 양날의 검이라고 했습니다.",[["파손된 유리창 하나를 교체하는 데 2천 달러 정도가 듭니다.","상업용 부동산 중개인"],["수리와 개선을 급해질 때까지 미루지 말고 연간 예산에 넣으세요.","우리의 권고"]]],
+["인건비는 업주들이 꼽은 가장 큰 비용 중 하나입니다. 음식 품질을 일정하게 유지하도록 직원을 교육하는 데 시간이 걸리고, 시간제 직원은 생활비를 감당하기 어려울 수 있습니다.",[["인건비는 한 식당에서는 매출의 40–45%, 다른 곳에서는 월 지출의 약 75%였습니다.","업주 인터뷰"],["요리사가 식당의 기준을 맞추도록 교육하는 데 몇 달, 길게는 몇 년이 걸릴 수 있습니다.","식당 업주"]]],
+["설문에 참여한 주민들은 식당을 고를 때 가격과 음식 품질을 가장 중요하게, 배달을 가장 덜 중요하게 꼽았습니다. 그래서 가격을 올리기가 어렵습니다.",[["51명 중 50명이 입소문 덕분에 지역 가게를 찾는다고 했고, 41명이 인스타그램을 꼽았습니다. 새 식당을 자주 시도하는 사람은 27%뿐입니다.","주민 51명 설문"],["쓰레기 수거가 누락되면 요금은 계속 나가는데 환불을 받으려고 시에 여러 번 연락해야 했습니다.","식당 업주"]]]
+],
+"recs":[
+["재무 계획과 비용 관리 강화","업주들은 갑작스러운 가격 상승(한 베이커리의 초콜릿이 파운드당 $3에서 $7.75로)과 몇 달씩 개인 저축으로 비용을 낸 경험을 이야기했습니다. 매달 비용을 점검하면 문제를 일찍 발견할 수 있습니다."],
+["직원 교육과 유지 강화","인건비는 가장 큰 비용 중 하나이고, 직원을 새로 뽑아 다시 교육하는 데 비용이 많이 듭니다. 명확한 직무 안내와 교차 교육이 안정적인 서비스에 도움이 됩니다."],
+["시 규정 관련 도움 받기","업주들은 인허가, 검사, 시 행정 서비스가 다루기 어렵다고 했으며, 영어가 능숙하지 않은 업주에게는 더욱 그렇습니다. 시 사업 지원 사무소부터 시작하세요."],
+["새 고객 유치","설문에서 첫 방문의 대부분은 입소문과 인스타그램에서 비롯되었습니다. 시 프로그램과 지역 단체가 홍보를 도울 수 있습니다."],
+["임대와 미래를 미리 계획","임대 갱신 시점은 많은 업주가 계속할지, 이전할지, 폐업할지를 정하는 때입니다. 일찍 준비하고, 은퇴가 가까우면 승계 계획도 세우세요."]
+],
+"res":{
+"sbdc":"예산, 대출, 사업 계획, 임대차에 관한 무료 1:1 상담.",
+"score":"경험 많은 사업가의 무료 멘토링, 대면 또는 온라인.",
+"rlf":"은행 대출을 받기 어려운 버클리 사업체를 위한 대출.",
+"aof":"소상공인 대출과 코칭을 제공하는 비영리 대출 기관.",
+"sba":"대출 프로그램과 사업 운영 무료 강좌.",
+"bcc":"저렴한 비즈니스 강좌와 직업 훈련.",
+"edd":"고용주 등록, 급여세, 채용 프로그램.",
+"labor":"현행 최저임금, 유급 병가 규정, 필수 사업장 고지문.",
+"oed":"면허, 허가, 용도 지역, 매장 위치에 관한 첫 문의처.",
+"permit":"건축, 배관, 전기, 간판 허가.",
+"envhealth":"위생 허가, 주방 도면 심사, 검사.",
+"finance":"사업자 면허와 사업세.",
+"c311":"쓰레기 수거 누락 등 시 서비스 문제 신고.",
+"cdtfa":"판매자 허가와 판매세.",
+"sos":"LLC 또는 법인 등록 및 연간 보고서 제출.",
+"dib":"지역 사업체를 홍보하는 시 프로그램.",
+"visitb":"지역 관광 마케팅과 업체 소개.",
+"chamber":"회원 대상 교육, 네트워킹, 홍보.",
+"districts":"버클리에는 Downtown, Elmwood, North Shattuck, Gilman, Solano, University 회랑 등 아홉 개 상업 지구가 있습니다. 행사와 공동 마케팅을 진행합니다.",
+"legacy":"버클리에서 25년 이상 영업한 사업체를 인정하는 프로그램. 시는 200곳 이상을 확인했습니다."
+}
+},
+"ja":{
+"dir":"ltr",
+"ui":{
+"eyebrow":"小規模飲食店の研究 · カリフォルニア州バークレー","langLabel":"言語",
+"intro":"個人経営の飲食店オーナー向けツール：利益率と損益分岐点の計算機、バークレーで開業するためのステップ別ロードマップ、地域の支援窓口ガイド。",
+"estPill":"推定値",
+"estNote":"計算機とロードマップの金額はすべて架空の例です。ご自身の数字に置き換えてください。許認可の手順は一般的な案内です。要件と手数料は各機関に確認してください。",
+"trNote":"この翻訳はまだネイティブスピーカーの確認を受けていません。分かりにくい点があれば英語に切り替えてください。",
+"tabMargins":"利益率と損益分岐点","tabRoadmap":"開業ロードマップ","tabRes":"市の支援窓口",
+"yourMonth":"月の数字","resetSample":"例に戻す","secSales":"売上","sales":"月の売上","salesHint":"費用を引く前の総収入",
+"check":"客単価","days":"月の営業日数","secVar":"売上に応じて増える費用",
+"food":"食材・飲料費","foodHint":"食材、飲み物、容器包装","fees":"カード・デリバリーアプリ手数料","feesHint":"売上に対する割合",
+"secFixed":"ほぼ一定の費用","labor":"人件費","laborHint":"賃金、給与税、福利厚生","rent":"家賃","rentHint":"家賃、共益費、固定資産税",
+"util":"光熱費","utilHint":"ガス、電気、水道、ごみ","other":"その他","otherHint":"保険、POS、修理、借入返済",
+"laborNote":"暇な日でもシフトはあまり減らないため、人件費は固定費として扱っています。売上に合わせて人員を調整する場合、損益分岐点は少し下がります。",
+"kProfit":"月の利益","kOfSales":"売上の {p}","kBE":"損益分岐売上","kPerMonth":"月あたり","kGuests":"損益分岐に必要な1日の客数",
+"kServe":"現在は約 {n} 人（{d}）","kPrime":"プライムコスト","kPrimeHint":"食材費＋人件費。目安は60–65%以下",
+"dollarTitle":"売上1ドルの行き先","dollarPer":"売上 $1.00 あたり","dollarEmpty":"月の売上を入力すると内訳が表示されます。",
+"dFood":"食材・飲料","dLabor":"人件費","dRent":"家賃","dOther":"光熱費・その他","dFees":"手数料","dProfit":"利益","dLoss":"損失",
+"beTitle":"損益分岐点","beSub":"1日の客数ごとの月の売上と費用","axisGuests":"1日の客数","lSales":"売上","lCosts":"総費用","lBE":"損益分岐：1日 {n} 人","lYou":"現在：{n}",
+"priceTitle":"価格変更を試す","priceLbl":"全メニューの価格を変更","reactLbl":"お客さんはどう反応する？","reactHint":"1%値上げするごとに来なくなる客の割合の見込み",
+"e0":"誰も気づかない（1%ごとに0%減）","e1":"常連が多い（1%ごとに0.3%減）","e2":"標準（1%ごとに0.6%減）","e3":"価格に敏感（1%ごとに1%減）","e4":"とても敏感、例：学生（1%ごとに1.5%減）",
+"now":"現在","after":"変更後","rCheck":"客単価","rGuests":"1日の客数","rSales":"月の売上","rFoodPct":"食材原価率","rProfit":"月の利益","rBE":"損益分岐に必要な1日の客数",
+"moveSlider":"スライダーを動かして比較してください。","verdictAdd":"この見込みでは、変更により月に約 {d} 増えます。","verdictCost":"この見込みでは、変更により月に約 {d} 減ります。",
+"verdictLost":"月の客数は約 {n} 人減ります。","verdictTail":"客の反応は見込みなので、いくつかの設定で試してください。",
+"menuTitle":"メニュー","addItem":"品目を追加",
+"menuNote":"1皿の原価は1人前の食材費です。新価格には上の価格変更が反映されます。1日の必要皿数は、この品目だけを売る場合に月の固定費をまかなうため1日に何皿売る必要があるかを示します。",
+"thItem":"品目","thCost":"1皿の原価","thPrice":"価格","thFC":"原価率","thMargin":"1皿の粗利","thNew":"新価格","thNewM":"新しい粗利","thPlates":"1日の必要皿数",
+"fcNote":"原価率の色は目安です：30%未満は健全、30–35%は要注意、35%超は高め。","newItem":"新しい品目","remove":"削除",
+"planTitle":"計画を教えてください","planNote":"回答に応じて手順が変わります。",
+"optNew":"以前は飲食店ではなかった物件","optNewHint":"用途変更の許可、厨房フード、グリストラップが追加されます",
+"optAlc":"ビール、ワイン、または蒸留酒を出す","optOut":"歩道やパークレットに席を設けたい","optStaff":"従業員を雇う（オーナーだけではない）",
+"progTitle":"進み具合","clearChecks":"チェックを消す","progText":"{t} 件中 {d} 件完了",
+"totCost":"推定開業費用","totTime":"開業までの推定期間","totSteps":"計画の手順数","months":"{m} か月",
+"rmEstNote":"費用と期間の範囲は話し合い用の架空の例で、見積もりではありません。",
+"riskTitle":"各段階で私たちの研究が見つけたこと","riskPill":"研究結果",
+"riskNote":"各タグは手順を、バークレーの飲食店に関する私たちの研究で見えた6つの課題のいずれかと結びつけています。研究ではオーナー10人、従業員4人、商業不動産仲介業者、市職員へのインタビューと、住民51人へのアンケートを行いました。タグを選ぶと該当箇所が強調されます。",
+"pathTitle":"開業までの道のり","pathHint":"停留所を選ぶと手順が表示されます","doneCount":"{d}/{t} 完了",
+"prev":"前へ","next":"次へ","watchH":"研究結果","yourPlan":"あなたの計画","whoLbl":"担当：","free":"無料","ongoing":"継続","wk":"週","markDone":"完了にする",
+"resTitle":"市の支援窓口",
+"resIntro":"研究に参加したオーナーたちは、支援はあるのに見つけにくいと話していました。このページはそれを一か所にまとめ、論文の5つの提言ごとに整理しています。",
+"resVerify":"制度やリンクは変わることがあります。利用前に各機関で詳細を確認してください。",
+"recWhy":"なぜ大切か","visit":"ウェブサイトへ","cityLink":"バークレー市のウェブサイトで探す",
+"toolName":"利益率・損益分岐点計算機","toolWhat":"このページで費用を管理し、価格変更を試せます。","toolLink":"計算機を開く",
+"footer":"数字はすべて例です。バークレーの小規模飲食店の閉店に関する学生の研究プロジェクトのために作成しました。法律・税務・財務上の助言ではありません。"
+},
+"phases":[
+["事業を計画する","事業","計画","1–6週目"],
+["物件を探す","物件","探し","4–16週目"],
+["許認可","許可","・免許","8–24週目"],
+["工事と設備","工事","・設備","12–30週目"],
+["採用と研修","採用","・研修","20–32週目"],
+["開業と継続","開業","・継続","28–36週目"]
+],
+"steps":{
+"plan":["事業計画と予算を作る","メニュー、客層、価格を決め、12か月の予算を立てます。利益率タブで、見込みの1日の客数が損益分岐点を余裕をもって超えるか確認しましょう。","本人；Small Business Development Center (SBDC) の無料相談"],
+"entity":["事業形態を決めて登録する","個人事業、パートナーシップ、LLC、または法人。LLCと法人は California Secretary of State に登録し、毎年州のフランチャイズ税（多くは $800）を納めます。","California Secretary of State；会計士または弁護士"],
+"ein":["EINの取得と屋号の届出 (DBA)","IRSの雇用者識別番号（EIN）はオンラインで無料で取得できます。正式名と違う名前で営業する場合は、郡に屋号の届出をします。","IRS；Alameda County Clerk-Recorder"],
+"fund":["資金と手元資金を確保する","自己資金、SBAローン、地域の融資機関、投資家など。固定費3–6か月分の予備資金を用意しましょう。","銀行、地域の融資機関、SBA融資機関"],
+"site":["物件を探して人通りを確認する","家賃を売上見込みと比べます。家賃は売上の6–10%以下が目安とよく言われます。駐車、受け取り、配達のしやすさも確認しましょう。","商業不動産仲介業者；貸主"],
+"zoning":["用途地域で飲食店が認められるか確認する","契約前に、その住所で飲食業ができるか、地区と席数に応じてどの許可が必要かを市に確認します。","City of Berkeley Planning & Development"],
+"changeuse":["用途変更の許可を取る","飲食店でなかった物件を飲食店にするのは、たいてい最も時間と費用がかかります。公告や公聴会が必要な許可もあります。","City of Berkeley Land Use Planning；Zoning Adjustments Board"],
+"lease":["賃貸契約を交渉・締結する","工事期間の家賃免除と、許可が下りない場合に解約できる条項を求めましょう。更新日を記録し、弁護士に確認してもらいます。","貸主；弁護士"],
+"bizlic":["バークレー市の事業許可を取る","バークレーのすべての事業に必要です。年間の税額は総売上に基づきます。","City of Berkeley Finance Department"],
+"healthplan":["厨房の図面を衛生審査に出す","工事前に平面図、設備リスト、メニューを提出して審査を受けます。バークレーはアラメダ郡とは別に独自の環境衛生部門を持っています。","City of Berkeley Environmental Health Division"],
+"building":["建築・配管・電気・機械の許可を取る","工事、フード設置、配管追加に必要です。通常は建築士か施工業者が準備します。","City of Berkeley Permit Service Center"],
+"seller":["売上税の販売許可を取る","登録は無料です。課税対象の売上に売上税をかけて徴収し、決められた日程で申告します。","California Department of Tax and Fee Administration (CDTFA)"],
+"abc":["酒類販売免許を申請する","小さな飲食店ではビール・ワインの免許（Type 41）が最も一般的です。蒸留酒を含む免許（Type 47）ははるかに高額になることがあります。公示期間があります。","California Department of Alcoholic Beverage Control (ABC)"],
+"sidewalk":["歩道席の許可を取る","歩道やパークレットに席を置くには、許可と歩行スペースを示す配置図が必要です。","City of Berkeley Public Works"],
+"sign":["看板の許可を取る","ほとんどの屋外看板には承認が必要です。デザイン規定がある地区もあります。","City of Berkeley Planning & Development"],
+"buildout":["工事と厨房の内装","仕上げ、配管、電気、床、客席。以前飲食店だった物件は、空の物件より改装費がずっと安く済みます。","免許を持つ施工業者"],
+"hood":["フード、消火設備、グリストラップの設置","火や油を使う調理には消火設備付きの換気フードが必要です。グリストラップは下水道を守ります。","施工業者；Berkeley Fire Department；EBMUD"],
+"equip":["設備、小物、POSを購入する","冷蔵設備、調理ライン、食器洗浄機、作業台、POSシステム。中古設備を使えば大きく節約できます。","飲食店設備業者"],
+"foodware":["バークレーの使い捨て容器規則に備える","バークレーでは店内飲食に繰り返し使える食器、持ち帰りには堆肥化またはリサイクル可能な容器が必要で、使い捨てカップには料金がかかります。再利用食器と洗浄の予算を確保しましょう。","City of Berkeley Zero Waste Division"],
+"employer":["雇用主登録と労災保険への加入","州に給与税の登録をして給与計算の仕組みを整えます。最初の従業員から労災保険が義務です。","California EDD；保険代理店"],
+"wage":["バークレーの最低賃金以上を支払う","バークレーは州より高い独自の最低賃金を定め、毎年7月に改定します。有給病気休暇の規定も独自です。義務付けられた掲示物を貼りましょう。","City of Berkeley Labor Standards"],
+"hire":["スタッフを採用し研修資料を作る","職種ごとに業務内容と簡単な研修マニュアルを作り、1人休んでも営業が止まらないよう複数の業務を教えておきます。","本人；求人サイト；Berkeley City College"],
+"foodsafety":["食品安全の資格","スタッフに少なくとも1人の Certified Food Protection Manager が必要です。その他の食品従事者は採用から30日以内に California Food Handler Card が必要です。","認定研修機関"],
+"insurance":["賠償責任保険と財産保険に入る","貸主は入居前に保険証明を求めるのが一般的です。休業補償も確認しましょう。","保険代理店"],
+"inspect":["最終検査に合格し衛生許可を取る","建築の最終検査、消防検査、衛生検査。衛生許可が出るまで営業はできません。","City of Berkeley Environmental Health；Berkeley Fire Department"],
+"soft":["プレオープンと宣伝","友人や家族向けのプレオープンでメニューとスタッフを試します。満足したお客さんに口コミとInstagram投稿をお願いしましょう。デリバリーアプリの手数料に注意。","本人"],
+"track":["毎週費用を確認する","食材費と人件費が売上に占める割合を毎週確認します。費用の上昇に押される前に、利益率タブで価格変更を試しましょう。","本人；経理担当"],
+"renewal":["賃貸契約の更新に備える","更新の少なくとも1年前から契約条件を見直し、助言を受けましょう。店舗が古びないよう、毎年修繕と改装の予算を組みます。","本人；弁護士または仲介業者；SBDC"]
+},
+"risks":{"cost":"費用の上昇と手元資金不足","labor":"高い人件費","city":"許認可と市のサービス","demand":"価格に敏感な客","staff":"人材確保と定着","rent":"賃貸契約と立地"},
+"watch":[
+["市の職員によると、何かを作るのが得意というだけで、十分な客がお金を払うか確かめずに開業する人がいます。オーナーたちも資金の余裕がほとんどなかったと話していました。",[["最初の8か月間、毎月 $5,000–$8,000 の私財を入れて店を続けました。","タコス店オーナー"],["月の運営費は約 $30,000、大半は賃金と食材費。","カフェオーナー"]]],
+["インタビューした商業不動産仲介業者によると、バークレーの市場は地域ごとに違います。Elmwood は小売が最も強く、ダウンタウンの小売は苦戦し、San Pablo と University Avenue は目的を持って来る客に頼っています。飲食の需要が最も強く、特にキャンパス周辺です。",[["自転車レーンやバスレーンで大通りの駐車スペースが減り、持ち帰り客に頼る店が打撃を受けています。デリバリー中心の店は、ダウンタウンの最も混雑する通りを避けたほうがよいとのことです。","商業不動産仲介業者"],["自分で店を切り盛りし、近くに住むオーナーが最も長続きします。","商業不動産仲介業者"]]],
+["オーナーたちは、複雑な許可、高い免許費用、分かりにくい規則を、担当者もいないまま処理していると話しました。市の事業支援窓口には週に約5件の問い合わせがあり、多くは立地、免許、許可に関するものです。",[["ある許可手続きに約6か月かかり、開業が遅れました。","飲食店オーナー"],["ごみ置き場の工事が追加の許可要件で、見積もり $6,000 から $10,000 に増えました。","カフェオーナー"]]],
+["古い店舗は改装にお金がかかりますが、売上が落ちたオーナーは出費をためらいます。仲介業者はこれを諸刃の剣と表現しました。",[["壊された窓ガラスの交換は1枚あたり2千ドルほどかかります。","商業不動産仲介業者"],["修繕や改装は急を要するまで待たず、毎年の予算に入れておきましょう。","私たちの提言"]]],
+["人件費はオーナーが挙げた最大の費用の一つです。料理の質を保てるようスタッフを育てるには時間がかかり、パートの従業員は自分の生活費をまかなうのが難しいこともあります。",[["人件費は、ある店では売上の40–45%、別の店では月の支出の約75%でした。","オーナーへのインタビュー"],["料理人が店の基準を守れるようになるまで、数か月から数年かかることがあります。","飲食店オーナー"]]],
+["アンケートに答えた住民は、店を選ぶ理由として価格と料理の質を最も重視し、デリバリーは最下位でした。そのため値上げの余地はほとんどありません。",[["51人中50人が口コミで地元の店を試すと答え、41人がInstagramを挙げました。新しい店をよく試す人は27%だけです。","住民51人へのアンケート"],["ごみの回収漏れがあるたびに市へ何度も連絡して返金を求めましたが、料金は請求され続けました。","飲食店オーナー"]]]
+],
+"recs":[
+["資金計画と費用管理を強化する","オーナーたちは急な値上がり（あるベーカリーではチョコレートが1ポンド $3 から $7.75 に）や、何か月も私財で支払いを続けた経験を語りました。毎月費用を確認すれば、問題に早く気づけます。"],
+["スタッフの研修と定着を強化する","人件費は最大の費用の一つで、人の入れ替えと再研修には大きなコストがかかります。分かりやすい業務マニュアルと複数業務の研修が、安定した営業につながります。"],
+["市の手続きで支援を受ける","オーナーたちは、許可、検査、市のサービスは扱いにくく、英語が得意でないオーナーにはなおさらだと話しました。まず市の事業支援窓口に相談しましょう。"],
+["新しいお客さんを呼ぶ","アンケートでは、初めての来店の大半が口コミとInstagramによるものでした。市の制度や地域団体が宣伝を手伝ってくれます。"],
+["賃貸契約と将来を早めに計画する","賃貸の更新時期は、多くのオーナーが続けるか、移転するか、閉店するかを決めるときです。早めに準備し、引退が近いなら事業承継も計画しましょう。"]
+],
+"res":{
+"sbdc":"予算、融資、事業計画、賃貸契約についての無料個別相談。",
+"score":"経験豊富な経営者による無料メンタリング。対面またはオンライン。",
+"rlf":"銀行融資を受けにくいバークレーの事業者向けの融資。",
+"aof":"小規模事業者に融資とコーチングを行う非営利の融資機関。",
+"sba":"融資制度と事業経営の無料講座。",
+"bcc":"手頃なビジネス講座と職業訓練。",
+"edd":"雇用主登録、給与税、採用支援プログラム。",
+"labor":"現在の最低賃金、有給病気休暇の規定、職場に掲示が必要な通知。",
+"oed":"免許、許可、用途地域、物件探しについての最初の相談窓口。",
+"permit":"建築、配管、電気、看板の許可。",
+"envhealth":"衛生許可、厨房図面の審査、検査。",
+"finance":"事業許可と事業税。",
+"c311":"ごみの回収漏れなど市のサービスの問題を報告。",
+"cdtfa":"販売許可と売上税。",
+"sos":"LLCや法人の登録と年次報告の提出。",
+"dib":"地元の事業者を紹介する市の制度。",
+"visitb":"地域の観光プロモーションと店舗紹介。",
+"chamber":"会員向けの研修、交流、宣伝。",
+"districts":"バークレーには Downtown、Elmwood、North Shattuck、Gilman、Solano、University 回廊など9つの商業地区があります。イベントや共同宣伝を行っています。",
+"legacy":"バークレーで25年以上営業する事業者を表彰する制度。市は200以上の事業者を確認しています。"
+}
+},
+"ar":{
+"dir":"rtl",
+"ui":{
+"eyebrow":"بحث عن المطاعم الصغيرة · بيركلي، كاليفورنيا","langLabel":"اللغة",
+"intro":"أدوات لأصحاب المطاعم المستقلة: حاسبة للهامش ونقطة التعادل، وخريطة طريق خطوة بخطوة لافتتاح مطعم في بيركلي، ودليل لجهات المساعدة المحلية.",
+"estPill":"تقديرات",
+"estNote":"المبالغ في الحاسبة وخريطة الطريق أمثلة افتراضية. استبدلها بأرقامك. خطوات التصاريح إرشادات عامة؛ تأكد من المتطلبات والرسوم مع كل جهة.",
+"trNote":"لم يراجع متحدث أصلي هذه الترجمة بعد. إذا كان شيء غير واضح، انتقل إلى الإنجليزية.",
+"tabMargins":"الهامش ونقطة التعادل","tabRoadmap":"خريطة طريق الافتتاح","tabRes":"موارد المدينة",
+"yourMonth":"أرقام شهرك","resetSample":"إعادة المثال","secSales":"المبيعات","sales":"المبيعات الشهرية","salesHint":"إجمالي الإيرادات قبل التكاليف",
+"check":"متوسط إنفاق الزبون","days":"أيام العمل في الشهر","secVar":"تكاليف تزيد مع المبيعات",
+"food":"تكلفة الطعام والمشروبات","foodHint":"المكونات والمشروبات والتغليف","fees":"رسوم البطاقات وتطبيقات التوصيل","feesHint":"نسبة من المبيعات",
+"secFixed":"تكاليف ثابتة تقريبًا","labor":"العمالة","laborHint":"الأجور وضرائب الرواتب والمزايا","rent":"الإيجار","rentHint":"الإيجار ومصاريف المبنى المشتركة وضريبة العقار",
+"util":"المرافق","utilHint":"الغاز والكهرباء والماء والنفايات","other":"كل ما عدا ذلك","otherHint":"التأمين ونظام البيع والإصلاحات والقروض",
+"laborNote":"تُحسب العمالة كتكلفة ثابتة لأن معظم جداول العمل لا تقل في الأيام الهادئة. إذا عدّلت عدد الموظفين حسب المبيعات، ستنخفض نقطة التعادل قليلًا.",
+"kProfit":"الربح الشهري","kOfSales":"{p} من المبيعات","kBE":"مبيعات التعادل","kPerMonth":"شهريًا","kGuests":"الزبائن يوميًا للتعادل",
+"kServe":"تخدم حوالي {n} ({d})","kPrime":"التكلفة الأساسية","kPrimeHint":"الطعام + العمالة. الهدف 60–65% أو أقل",
+"dollarTitle":"أين يذهب كل دولار من المبيعات","dollarPer":"لكل 1.00$ من المبيعات","dollarEmpty":"أدخل المبيعات الشهرية لرؤية التفاصيل.",
+"dFood":"الطعام والمشروبات","dLabor":"العمالة","dRent":"الإيجار","dOther":"المرافق وغيرها","dFees":"الرسوم","dProfit":"الربح","dLoss":"الخسارة",
+"beTitle":"نقطة التعادل","beSub":"المبيعات الشهرية مقابل التكاليف حسب عدد الزبائن يوميًا","axisGuests":"زبائن يوميًا","lSales":"المبيعات","lCosts":"إجمالي التكاليف","lBE":"التعادل: {n} يوميًا","lYou":"أنت: {n}",
+"priceTitle":"جرّب تغيير الأسعار","priceLbl":"تغيير كل أسعار القائمة بنسبة","reactLbl":"كيف سيتفاعل الزبائن؟","reactHint":"تقدير لعدد الزبائن الذين يتوقفون عن المجيء مع كل زيادة 1% في السعر",
+"e0":"لا أحد يلاحظ (فقدان 0% لكل 1%)","e1":"زبائن دائمون أوفياء (فقدان 0.3% لكل 1%)","e2":"معتاد (فقدان 0.6% لكل 1%)","e3":"حساسون للسعر (فقدان 1% لكل 1%)","e4":"حساسون جدًا، مثل الطلاب (فقدان 1.5% لكل 1%)",
+"now":"الآن","after":"بعد التغيير","rCheck":"متوسط الإنفاق","rGuests":"الزبائن يوميًا","rSales":"المبيعات الشهرية","rFoodPct":"نسبة تكلفة الطعام","rProfit":"الربح الشهري","rBE":"الزبائن يوميًا للتعادل",
+"moveSlider":"حرّك المؤشر للمقارنة.","verdictAdd":"وفق هذا التقدير، يضيف التغيير حوالي {d} شهريًا.","verdictCost":"وفق هذا التقدير، يكلفك التغيير حوالي {d} شهريًا.",
+"verdictLost":"ستخدم حوالي {n} زبونًا أقل في الشهر.","verdictTail":"تفاعل الزبائن مجرد تقدير، فجرّب عدة إعدادات.",
+"menuTitle":"أصناف القائمة","addItem":"إضافة صنف",
+"menuNote":"تكلفة الطبق هي ثمن مكونات حصة واحدة. يستخدم السعر الجديد تغيير السعر أعلاه. الأطباق يوميًا هي عدد ما تحتاج بيعه لتغطية التكاليف الثابتة للشهر لو كان هذا الصنف الوحيد.",
+"thItem":"الصنف","thCost":"تكلفة الطبق","thPrice":"السعر","thFC":"نسبة التكلفة","thMargin":"الهامش للطبق","thNew":"السعر الجديد","thNewM":"الهامش الجديد","thPlates":"الأطباق يوميًا",
+"fcNote":"ألوان نسبة تكلفة الطعام تتبع قاعدة عامة: أقل من 30% جيد، و30–35% تستحق المتابعة، وأكثر من 35% مرتفع.","newItem":"صنف جديد","remove":"حذف",
+"planTitle":"أخبرنا عن خطتك","planNote":"تتغير الخطوات حسب إجاباتك.",
+"optNew":"لم يكن المكان مطعمًا من قبل","optNewHint":"يضيف تصريح تغيير الاستخدام وشفاط المطبخ ومصيدة الدهون",
+"optAlc":"سنقدم البيرة أو النبيذ أو المشروبات الروحية","optOut":"نريد مقاعد على الرصيف أو في مساحة جانبية","optStaff":"سيكون لدينا موظفون (وليس الملاك فقط)",
+"progTitle":"تقدمك","clearChecks":"مسح العلامات","progText":"أُنجزت {d} من {t} خطوة",
+"totCost":"تكلفة البدء التقديرية","totTime":"الوقت التقديري للافتتاح","totSteps":"خطوات خطتك","months":"{m} أشهر",
+"rmEstNote":"نطاقات التكلفة والوقت أمثلة افتراضية للنقاش وليست عروض أسعار.",
+"riskTitle":"ما وجده بحثنا على طول الطريق","riskPill":"من بحثنا",
+"riskNote":"كل وسم يربط خطوة بأحد ستة تحديات من دراستنا لمطاعم بيركلي: مقابلات مع 10 ملاك و4 موظفين ووسيط عقاري تجاري وموظفين في المدينة، إضافة إلى استبيان شمل 51 من السكان. اختر واحدًا لترى أين يظهر.",
+"pathTitle":"طريقك إلى الافتتاح","pathHint":"اختر محطة لرؤية خطواتها","doneCount":"أُنجز {d}/{t}",
+"prev":"السابق","next":"التالي","watchH":"من بحثنا","yourPlan":"خطتك","whoLbl":"الجهة المسؤولة:","free":"مجاني","ongoing":"مستمر","wk":"أسبوع","markDone":"وضع علامة الإنجاز",
+"resTitle":"موارد المدينة",
+"resIntro":"قال الملاك في دراستنا إن المساعدة موجودة لكن يصعب العثور عليها. تجمعها هذه الصفحة في مكان واحد، مرتبة حسب التوصيات الخمس في ورقتنا البحثية.",
+"resVerify":"البرامج والروابط تتغير. تأكد من التفاصيل مع كل جهة قبل الاعتماد عليها.",
+"recWhy":"لماذا يهم","visit":"زيارة الموقع","cityLink":"ابحث عنه في موقع مدينة بيركلي",
+"toolName":"حاسبة الهامش ونقطة التعادل","toolWhat":"تابع تكاليفك وجرّب تغيير الأسعار في هذه الصفحة.","toolLink":"افتح الحاسبة",
+"footer":"أرقام توضيحية فقط. أُعدّت لمشروع بحث طلابي عن إغلاق المطاعم الصغيرة في بيركلي. ليست استشارة قانونية أو ضريبية أو مالية."
+},
+"phases":[
+["تخطيط المشروع","تخطيط","المشروع","الأسابيع 1–6"],
+["إيجاد موقع","إيجاد","موقع","الأسابيع 4–16"],
+["التصاريح والتراخيص","التصاريح","والتراخيص","الأسابيع 8–24"],
+["التجهيز والمعدات","التجهيز","والمعدات","الأسابيع 12–30"],
+["التوظيف والتدريب","التوظيف","والتدريب","الأسابيع 20–32"],
+["الافتتاح والاستمرار","الافتتاح","والاستمرار","الأسابيع 28–36"]
+],
+"steps":{
+"plan":["اكتب خطة عمل وميزانية","حدد قائمتك وزبائنك وأسعارك، ثم ضع ميزانية لـ12 شهرًا. استخدم تبويب الهامش للتأكد من أن عدد الزبائن المتوقع يوميًا يتجاوز نقطة التعادل بهامش أمان.","أنت؛ استشارة مجانية من Small Business Development Center (SBDC)"],
+"entity":["اختر الشكل القانوني وسجّله","مالك فردي أو شراكة أو LLC أو شركة. تُسجَّل LLC والشركات لدى California Secretary of State وتدفع ضريبة امتياز سنوية للولاية (غالبًا 800$).","California Secretary of State؛ محاسب أو محامٍ"],
+"ein":["احصل على EIN وسجّل الاسم التجاري (DBA)","رقم تعريف صاحب العمل (EIN) من IRS مجاني عبر الإنترنت. إذا استخدمت اسمًا غير اسمك القانوني، قدّم إقرار اسم تجاري لدى المقاطعة.","IRS؛ Alameda County Clerk-Recorder"],
+"fund":["دبّر التمويل واحتياطيًا نقديًا","مدخرات أو قروض SBA أو مقرضون مجتمعيون أو مستثمرون. خطط لاحتياطي يغطي 3–6 أشهر من التكاليف الثابتة.","البنوك، المقرضون المجتمعيون، مقرضو SBA"],
+"site":["ابحث عن مكان وراقب حركة المارة","قارن الإيجار بالمبيعات المتوقعة. من القواعد الشائعة ألا يتجاوز الإيجار 6–10% من المبيعات. تحقق أيضًا من مواقف السيارات وسهولة الاستلام والتوصيل.","وسيط عقاري تجاري؛ المالك"],
+"zoning":["تأكد أن تقسيم المناطق يسمح بمطعم","قبل التوقيع، اسأل المدينة هل يُسمح بتقديم الطعام في هذا العنوان وما التصريح المطلوب لمنطقتك وعدد المقاعد.","City of Berkeley Planning & Development"],
+"changeuse":["احصل على تصريح تغيير الاستخدام","تحويل مكان لم يكن مطعمًا إلى مطعم يستغرق عادة أطول وقت ويكلف أكثر. بعض التصاريح تتطلب إعلانًا عامًا أو جلسة استماع.","City of Berkeley Land Use Planning؛ Zoning Adjustments Board"],
+"lease":["تفاوض على عقد الإيجار ووقّعه","اطلب إعفاءً من الإيجار أثناء التجهيز وبندًا يسمح لك بالانسحاب إذا رُفضت التصاريح. سجّل موعد التجديد. اجعل محاميًا يراجعه.","المالك؛ محامٍ"],
+"bizlic":["احصل على رخصة عمل من مدينة بيركلي","يحتاجها كل نشاط تجاري في بيركلي. تُحسب الضريبة السنوية على إجمالي المبيعات.","City of Berkeley Finance Department"],
+"healthplan":["قدّم مخططات المطبخ للمراجعة الصحية","أرسل المخطط وقائمة المعدات والقائمة للمراجعة قبل البناء. لبيركلي قسم صحة بيئية خاص بها، منفصل عن مقاطعة ألاميدا.","City of Berkeley Environmental Health Division"],
+"building":["احصل على تصاريح البناء والسباكة والكهرباء والميكانيكا","مطلوبة للبناء وتركيب الشفاط وإضافة السباكة. يعدّها عادة المهندس المعماري أو المقاول.","City of Berkeley Permit Service Center"],
+"seller":["احصل على تصريح بائع لضريبة المبيعات","التسجيل مجاني. تحصّل ضريبة المبيعات على المبيعات الخاضعة للضريبة وتقدّم الإقرارات وفق جدول محدد.","California Department of Tax and Fee Administration (CDTFA)"],
+"abc":["قدّم طلب رخصة الكحول","رخصة البيرة والنبيذ (Type 41) هي الأكثر شيوعًا للمطاعم الصغيرة. رخصة المشروبات الكاملة (Type 47) قد تكلف أكثر بكثير. تتضمن فترة إعلان عام.","California Department of Alcoholic Beverage Control (ABC)"],
+"sidewalk":["احصل على تصريح مقاعد الرصيف","الطاولات على الرصيف أو في المساحة الجانبية تحتاج تصريحًا ومخططًا يوضح ممرًا خاليًا للمشاة.","City of Berkeley Public Works"],
+"sign":["احصل على تصريح اللافتة","معظم اللافتات الخارجية تحتاج موافقة. بعض المناطق لها قواعد تصميم.","City of Berkeley Planning & Development"],
+"buildout":["البناء وتجهيز المطبخ","التشطيبات والسباكة والكهرباء والأرضيات وصالة الطعام. المكان الذي كان مطعمًا من قبل أقل تكلفة بكثير في التحويل من مكان فارغ.","مقاول مرخّص"],
+"hood":["ركّب الشفاط ونظام إطفاء الحريق ومصيدة الدهون","الطهي بالنار أو الزيت يحتاج شفاط تهوية مع نظام إطفاء. مصيدة الدهون تحمي شبكة الصرف.","مقاول؛ Berkeley Fire Department؛ EBMUD"],
+"equip":["اشترِ المعدات والأدوات ونظام البيع","التبريد وخط الطهي وغسالة الأطباق وطاولات التحضير ونظام نقاط البيع. المعدات المستعملة توفر كثيرًا.","موردو معدات المطاعم"],
+"foodware":["استعد لقواعد بيركلي للأدوات أحادية الاستخدام","تشترط بيركلي أطباقًا قابلة لإعادة الاستخدام لتناول الطعام في المكان، وأدوات سفري قابلة للتحلل أو التدوير، ورسمًا على الأكواب أحادية الاستخدام. خصص ميزانية للأدوات القابلة لإعادة الاستخدام والغسيل.","City of Berkeley Zero Waste Division"],
+"employer":["سجّل كصاحب عمل واحصل على تأمين إصابات العمل","سجّل ضرائب الرواتب لدى الولاية وأعدّ نظام الرواتب. تأمين إصابات العمل إلزامي من أول موظف.","California EDD؛ وسيط تأمين"],
+"wage":["ادفع على الأقل الحد الأدنى للأجور في بيركلي","تحدد بيركلي حدًا أدنى خاصًا بها أعلى من الولاية وتحدّثه كل يوليو. ولها أيضًا قواعد خاصة للإجازة المرضية المدفوعة. علّق الإشعارات المطلوبة.","City of Berkeley Labor Standards"],
+"hire":["وظّف العاملين واكتب أدلة التدريب","اكتب وصفًا وظيفيًا ودليل تدريب بسيطًا لكل دور، ودرّب الموظفين على أكثر من مهمة حتى لا يتوقف العمل بغياب أحدهم.","أنت؛ مواقع التوظيف؛ Berkeley City College"],
+"foodsafety":["شهادة سلامة الغذاء","يجب وجود Certified Food Protection Manager واحد على الأقل بين الموظفين. يحتاج باقي العاملين في الطعام إلى California Food Handler Card خلال 30 يومًا من التعيين.","جهات تدريب معتمدة"],
+"insurance":["اشترِ تأمين المسؤولية والممتلكات","يطلب الملاك عادة إثبات التأمين قبل الانتقال. اسأل عن تأمين توقف الأعمال.","وسيط تأمين"],
+"inspect":["اجتز الفحوص النهائية واحصل على التصريح الصحي","الفحص النهائي للبناء وفحص الإطفاء والفحص الصحي. لا يمكنك خدمة الجمهور قبل صدور التصريح الصحي.","City of Berkeley Environmental Health؛ Berkeley Fire Department"],
+"soft":["افتتاح تجريبي ونشر الخبر","خدمة للأصدقاء والعائلة تختبر القائمة والموظفين. اطلب من الزبائن الراضين إخبار أصدقائهم والنشر على إنستغرام. راقب رسوم تطبيقات التوصيل.","أنت"],
+"track":["تابع التكاليف كل أسبوع","راجع كل أسبوع نسبة الطعام والعمالة من المبيعات. استخدم تبويب الهامش لتجربة تغيير الأسعار قبل أن تفرضه التكاليف المتزايدة.","أنت؛ المحاسب"],
+"renewal":["استعد لتجديد عقد الإيجار","ابدأ مراجعة شروط العقد قبل التجديد بسنة على الأقل واطلب المشورة. خصص كل سنة ميزانية للإصلاحات والتحديثات حتى لا يتراجع مظهر المحل.","أنت؛ محامٍ أو وسيط؛ SBDC"]
+},
+"risks":{"cost":"ارتفاع التكاليف وضعف الاحتياطي","labor":"ارتفاع تكلفة العمالة","city":"التصاريح وخدمات المدينة","demand":"زبائن حساسون للسعر","staff":"التوظيف والاحتفاظ بالعاملين","rent":"الإيجار والموقع"},
+"watch":[
+["أخبرنا موظفو المدينة أن بعض الناس يفتتحون مشروعًا لأنهم يجيدون صنع شيء ما، دون التأكد أولًا من وجود زبائن كافين مستعدين للدفع. ووصف الملاك أيضًا قلة الهامش المالي لديهم.",[["ضخّ 5,000–8,000$ من ماله الخاص كل شهر خلال الأشهر الثمانية الأولى لإبقاء المحل مفتوحًا.","صاحب مطعم تاكو"],["تكاليف تشغيل شهرية تقارب 30,000$، معظمها أجور ومكونات.","صاحبة مقهى"]]],
+["قال الوسيط العقاري التجاري الذي قابلناه إن سوق بيركلي يختلف من حي لآخر. Elmwood فيه أقوى تجزئة، وتجزئة وسط المدينة تعاني، وشارعا San Pablo وUniversity Avenue يعتمدان على زبائن يقصدونهما خصيصًا. الطعام هو الطلب الأقوى، خاصة قرب الحرم الجامعي.",[["أزالت مسارات الدراجات والحافلات مواقف السيارات في الشوارع الرئيسية، مما يضر بالمحلات التي تعتمد على الاستلام. على المطاعم المعتمدة على التوصيل تجنب أكثر شوارع وسط المدينة ازدحامًا.","وسيط عقاري تجاري"],["الملاك الذين يديرون مشاريعهم بأنفسهم ويعيشون قريبًا يصمدون أطول.","وسيط عقاري تجاري"]]],
+["وصف الملاك تصاريح معقدة وتراخيص مكلفة وقواعد غير واضحة، دون موظفين يتولونها. يتلقى مكتب الأعمال في المدينة نحو خمسة استفسارات أسبوعيًا، معظمها عن الموقع والتراخيص والتصاريح.",[["استغرقت إحدى إجراءات التصاريح نحو ستة أشهر وأخّرت الافتتاح.","صاحب مطعم"],["ارتفعت تكلفة مشروع سياج للنفايات من 6,000$ متوقعة إلى 10,000$ بسبب متطلبات تصاريح إضافية.","صاحبة مقهى"]]],
+["تحتاج الواجهات القديمة إلى مال للتجديد، لكن الملاك الذين انخفضت مبيعاتهم يترددون في الإنفاق. وصف الوسيط ذلك بأنه سيف ذو حدين.",[["استبدال كل نافذة محطمة بسبب التخريب يكلف نحو ألفي دولار.","وسيط عقاري تجاري"],["أدرج الإصلاحات والتحديثات في الميزانية السنوية بدل الانتظار حتى تصبح عاجلة.","توصيتنا"]]],
+["كانت العمالة من أكبر التكاليف التي ذكرها الملاك. تدريب الموظفين للحفاظ على جودة الطعام يستغرق وقتًا، وقد يصعب على العاملين بدوام جزئي تغطية نفقاتهم.",[["تراوحت العمالة بين 40–45% من الإيرادات في مطعم ونحو 75% من المصروفات الشهرية في آخر.","مقابلات مع الملاك"],["تدريب طاهٍ ليلتزم بمعايير المطعم قد يستغرق أشهرًا أو حتى سنوات.","صاحب مطعم"]]],
+["صنّف السكان في استبياننا السعر وجودة الطعام كأهم أسباب اختيار مكان الأكل، والتوصيل في المرتبة الأخيرة. هذا يترك مجالًا ضيقًا لرفع الأسعار.",[["قال 50 من 51 شخصًا إن التوصية الشفهية تدفعهم لتجربة مكان محلي، وذكر 41 إنستغرام. فقط 27% يجربون مطاعم جديدة كثيرًا.","استبيان 51 من السكان"],["عند تفويت جمع النفايات اضطر المالك للاتصال بالمدينة مرارًا لاسترداد المال بينما استمر احتساب الرسوم.","صاحب مطعم"]]]
+],
+"recs":[
+["عزّز التخطيط المالي ومتابعة التكاليف","حدّثنا الملاك عن قفزات مفاجئة في الأسعار (ارتفع سعر الشوكولاتة في أحد المخابز من 3$ إلى 7.75$ للرطل) وعن أشهر دفعوا فيها الفواتير من مدخراتهم. متابعة التكاليف شهريًا تساعدك على رؤية المشكلات مبكرًا."],
+["عزّز تدريب الموظفين والاحتفاظ بهم","العمالة من أكبر التكاليف، واستبدال العاملين وإعادة تدريبهم مكلف. أدلة واضحة للوظائف والتدريب على مهام متعددة يساعدان على استقرار الخدمة."],
+["احصل على مساعدة في متطلبات المدينة","قال الملاك إن التصاريح والفحوص وخدمات المدينة صعبة، خاصة لمن لا يتقنون الإنجليزية. ابدأ بمكتب الأعمال في المدينة."],
+["اجذب زبائن جددًا","في استبياننا، جاءت معظم الزيارات الأولى من التوصيات الشفهية وإنستغرام. يمكن لبرامج المدينة والمجموعات المحلية المساعدة في الترويج."],
+["خطط مبكرًا لعقد الإيجار والمستقبل","تجديد العقد هو الوقت الذي يقرر فيه كثير من الملاك البقاء أو الانتقال أو الإغلاق. ابدأ مبكرًا، وخطط لمن سيخلفك إذا اقترب تقاعدك."]
+],
+"res":{
+"sbdc":"استشارات فردية مجانية حول الميزانيات والقروض وخطط العمل وعقود الإيجار.",
+"score":"إرشاد مجاني من أصحاب أعمال ذوي خبرة، حضوريًا أو عبر الإنترنت.",
+"rlf":"قروض لمشاريع بيركلي التي قد لا تتأهل لقرض بنكي.",
+"aof":"جهة إقراض غير ربحية تقدم قروضًا وتوجيهًا للمشاريع الصغيرة.",
+"sba":"برامج قروض ودورات مجانية عن إدارة المشاريع.",
+"bcc":"دروس أعمال بأسعار معقولة وتدريب مهني.",
+"edd":"تسجيل أصحاب العمل وضرائب الرواتب وبرامج التوظيف.",
+"labor":"الحد الأدنى الحالي للأجور وقواعد الإجازة المرضية والإشعارات المطلوبة في مكان العمل.",
+"oed":"المحطة الأولى للأسئلة عن التراخيص والتصاريح وتقسيم المناطق وإيجاد موقع.",
+"permit":"تصاريح البناء والسباكة والكهرباء واللافتات.",
+"envhealth":"التصاريح الصحية ومراجعة مخططات المطبخ والفحوص.",
+"finance":"رخص العمل وضريبة الأعمال.",
+"c311":"الإبلاغ عن تفويت جمع النفايات ومشكلات خدمات المدينة الأخرى.",
+"cdtfa":"تصاريح البائع وضريبة المبيعات.",
+"sos":"تسجيل LLC أو شركة وتقديم البيانات السنوية.",
+"dib":"برنامج للمدينة يروّج للمشاريع المحلية.",
+"visitb":"تسويق سياحي محلي وقوائم للمحلات.",
+"chamber":"تدريب وتواصل وترويج للأعضاء.",
+"districts":"في بيركلي تسع مناطق تجارية، منها Downtown وElmwood وNorth Shattuck وGilman وSolano وممر University. تنظم فعاليات وتسويقًا مشتركًا.",
+"legacy":"يكرّم مشاريع بيركلي العاملة منذ 25 عامًا أو أكثر. حددت المدينة أكثر من 200 منها."
+}
+},
+"fa":{
+"dir":"rtl",
+"ui":{
+"eyebrow":"پژوهش رستوران‌های کوچک · برکلی، کالیفرنیا","langLabel":"زبان",
+"intro":"ابزارهایی برای صاحبان رستوران‌های مستقل: ماشین‌حساب حاشیه سود و نقطه سربه‌سر، نقشه راه گام‌به‌گام برای راه‌اندازی در برکلی، و راهنمای منابع کمک محلی.",
+"estPill":"برآورد",
+"estNote":"مبالغ ماشین‌حساب و نقشه راه نمونه‌های فرضی هستند. آن‌ها را با اعداد خودتان جایگزین کنید. مراحل مجوزها راهنمای کلی است؛ الزامات و هزینه‌ها را با هر نهاد بررسی کنید.",
+"trNote":"این ترجمه هنوز توسط یک گویشور بومی بازبینی نشده است. اگر چیزی روشن نیست، به انگلیسی تغییر دهید.",
+"tabMargins":"حاشیه سود و سربه‌سر","tabRoadmap":"نقشه راه افتتاح","tabRes":"منابع شهری",
+"yourMonth":"ماه شما","resetSample":"بازگشت به نمونه","secSales":"فروش","sales":"فروش ماهانه","salesHint":"کل درآمد پیش از کسر هزینه‌ها",
+"check":"میانگین خرید هر مشتری","days":"روزهای کاری در ماه","secVar":"هزینه‌هایی که با فروش بالا می‌روند",
+"food":"هزینه غذا و نوشیدنی","foodHint":"مواد اولیه، نوشیدنی، بسته‌بندی","fees":"کارمزد کارت و اپ‌های تحویل","feesHint":"درصد از فروش",
+"secFixed":"هزینه‌های تقریباً ثابت","labor":"دستمزد","laborHint":"حقوق، مالیات حقوق، مزایا","rent":"اجاره","rentHint":"اجاره، هزینه‌های مشترک ساختمان، مالیات ملک",
+"util":"قبوض","utilHint":"گاز، برق، آب، زباله","other":"سایر هزینه‌ها","otherHint":"بیمه، صندوق فروش، تعمیرات، وام",
+"laborNote":"دستمزد هزینه ثابت در نظر گرفته شده، چون بیشتر برنامه‌های کاری در روزهای خلوت کم نمی‌شوند. اگر نیرو را با فروش تنظیم کنید، نقطه سربه‌سر کمی پایین‌تر می‌آید.",
+"kProfit":"سود ماهانه","kOfSales":"{p} از فروش","kBE":"فروش سربه‌سر","kPerMonth":"در ماه","kGuests":"مشتری روزانه برای سربه‌سر",
+"kServe":"شما حدود {n} نفر پذیرایی می‌کنید ({d})","kPrime":"هزینه اصلی","kPrimeHint":"غذا + دستمزد. هدف ۶۰–۶۵٪ یا کمتر",
+"dollarTitle":"هر دلار فروش کجا می‌رود","dollarPer":"به ازای هر 1.00$ فروش","dollarEmpty":"برای دیدن جزئیات، فروش ماهانه را وارد کنید.",
+"dFood":"غذا و نوشیدنی","dLabor":"دستمزد","dRent":"اجاره","dOther":"قبوض و سایر","dFees":"کارمزد","dProfit":"سود","dLoss":"زیان",
+"beTitle":"نقطه سربه‌سر","beSub":"فروش ماهانه در برابر هزینه‌ها، بر اساس مشتری روزانه","axisGuests":"مشتری در روز","lSales":"فروش","lCosts":"کل هزینه‌ها","lBE":"سربه‌سر: {n} در روز","lYou":"شما: {n}",
+"priceTitle":"آزمایش تغییر قیمت","priceLbl":"تغییر همه قیمت‌های منو به میزان","reactLbl":"مشتری‌ها چه واکنشی نشان می‌دهند؟","reactHint":"حدسی درباره اینکه با هر ۱٪ افزایش قیمت چند مشتری دیگر نمی‌آیند",
+"e0":"کسی متوجه نمی‌شود (۰٪ کاهش به ازای هر ۱٪)","e1":"مشتریان وفادار (۰٫۳٪ کاهش به ازای هر ۱٪)","e2":"معمول (۰٫۶٪ کاهش به ازای هر ۱٪)","e3":"حساس به قیمت (۱٪ کاهش به ازای هر ۱٪)","e4":"بسیار حساس، مثلاً دانشجویان (۱٫۵٪ کاهش به ازای هر ۱٪)",
+"now":"اکنون","after":"پس از تغییر","rCheck":"میانگین خرید","rGuests":"مشتری روزانه","rSales":"فروش ماهانه","rFoodPct":"درصد هزینه غذا","rProfit":"سود ماهانه","rBE":"مشتری روزانه برای سربه‌سر",
+"moveSlider":"برای مقایسه، لغزنده را حرکت دهید.","verdictAdd":"با این حدس، تغییر حدود {d} در ماه اضافه می‌کند.","verdictCost":"با این حدس، تغییر حدود {d} در ماه هزینه دارد.",
+"verdictLost":"حدود {n} مشتری کمتر در ماه خواهید داشت.","verdictTail":"واکنش مشتری‌ها یک حدس است، پس چند تنظیم را امتحان کنید.",
+"menuTitle":"اقلام منو","addItem":"افزودن قلم",
+"menuNote":"هزینه هر بشقاب، قیمت مواد یک پرس است. قیمت جدید از تغییر قیمت بالا استفاده می‌کند. بشقاب در روز یعنی اگر فقط همین قلم را بفروشید، روزی چند بشقاب لازم است تا هزینه‌های ثابت ماه پوشش داده شود.",
+"thItem":"قلم","thCost":"هزینه هر بشقاب","thPrice":"قیمت","thFC":"درصد هزینه غذا","thMargin":"حاشیه هر بشقاب","thNew":"قیمت جدید","thNewM":"حاشیه جدید","thPlates":"بشقاب در روز",
+"fcNote":"رنگ‌های هزینه غذا یک قاعده تجربی است: زیر ۳۰٪ سالم، ۳۰–۳۵٪ نیازمند توجه، بالای ۳۵٪ زیاد.","newItem":"قلم جدید","remove":"حذف",
+"planTitle":"درباره برنامه‌تان بگویید","planNote":"مراحل بر اساس پاسخ‌های شما تغییر می‌کند.",
+"optNew":"این مکان قبلاً رستوران نبوده است","optNewHint":"مجوز تغییر کاربری، هود آشپزخانه و چربی‌گیر اضافه می‌شود",
+"optAlc":"آبجو، شراب یا مشروبات قوی سرو می‌کنیم","optOut":"صندلی در پیاده‌رو یا پارکلت می‌خواهیم","optStaff":"کارمند خواهیم داشت (نه فقط مالکان)",
+"progTitle":"پیشرفت شما","clearChecks":"پاک کردن تیک‌ها","progText":"{d} از {t} مرحله انجام شد",
+"totCost":"هزینه تخمینی راه‌اندازی","totTime":"زمان تخمینی تا افتتاح","totSteps":"مراحل برنامه شما","months":"{m} ماه",
+"rmEstNote":"بازه‌های هزینه و زمان نمونه‌های فرضی برای گفتگو هستند، نه پیش‌فاکتور.",
+"riskTitle":"آنچه پژوهش ما در طول مسیر یافت","riskPill":"از پژوهش ما",
+"riskNote":"هر برچسب یک مرحله را به یکی از شش چالش پژوهش ما درباره رستوران‌های برکلی پیوند می‌دهد: مصاحبه با ۱۰ مالک، ۴ کارمند، یک دلال املاک تجاری و کارکنان شهرداری، به‌علاوه نظرسنجی از ۵۱ ساکن. یکی را انتخاب کنید تا ببینید کجا ظاهر می‌شود.",
+"pathTitle":"مسیر شما تا افتتاح","pathHint":"یک ایستگاه را انتخاب کنید تا مراحلش را ببینید","doneCount":"{d}/{t} انجام شد",
+"prev":"قبلی","next":"بعدی","watchH":"از پژوهش ما","yourPlan":"برنامه شما","whoLbl":"مسئول:","free":"رایگان","ongoing":"مستمر","wk":"هفته","markDone":"علامت انجام",
+"resTitle":"منابع شهری",
+"resIntro":"مالکان در پژوهش ما گفتند کمک وجود دارد اما پیدا کردنش سخت است. این صفحه همه را یک‌جا جمع می‌کند و بر اساس پنج پیشنهاد مقاله ما مرتب شده است.",
+"resVerify":"برنامه‌ها و پیوندها تغییر می‌کنند. پیش از اتکا، جزئیات را با هر سازمان بررسی کنید.",
+"recWhy":"چرا مهم است","visit":"رفتن به وب‌سایت","cityLink":"در وب‌سایت شهر برکلی جستجو کنید",
+"toolName":"ماشین‌حساب حاشیه سود و سربه‌سر","toolWhat":"در این صفحه هزینه‌ها را دنبال کنید و تغییر قیمت را بیازمایید.","toolLink":"باز کردن ماشین‌حساب",
+"footer":"فقط اعداد نمونه. برای یک پروژه پژوهشی دانشجویی درباره تعطیلی رستوران‌های کوچک در برکلی ساخته شده است. مشاوره حقوقی، مالیاتی یا مالی نیست."
+},
+"phases":[
+["برنامه‌ریزی کسب‌وکار","برنامه‌ریزی","کسب‌وکار","هفته‌های ۱–۶"],
+["یافتن مکان","یافتن","مکان","هفته‌های ۴–۱۶"],
+["مجوزها و پروانه‌ها","مجوزها","و پروانه‌ها","هفته‌های ۸–۲۴"],
+["ساخت و تجهیز","ساخت","و تجهیز","هفته‌های ۱۲–۳۰"],
+["استخدام و آموزش","استخدام","و آموزش","هفته‌های ۲۰–۳۲"],
+["افتتاح و ماندگاری","افتتاح","و ماندگاری","هفته‌های ۲۸–۳۶"]
+],
+"steps":{
+"plan":["نوشتن طرح کسب‌وکار و بودجه","منو، مشتریان و قیمت‌ها را مشخص کنید و بودجه ۱۲ ماهه بنویسید. با زبانه حاشیه سود بررسی کنید که مشتریان روزانه پیش‌بینی‌شده با فاصله امن از نقطه سربه‌سر بالاتر باشند.","خودتان؛ مشاوره رایگان Small Business Development Center (SBDC)"],
+"entity":["انتخاب ساختار حقوقی و ثبت آن","مالکیت فردی، شراکت، LLC یا شرکت. LLC و شرکت‌ها نزد California Secretary of State ثبت می‌شوند و مالیات امتیاز سالانه ایالتی (اغلب ۸۰۰$) می‌پردازند.","California Secretary of State؛ حسابدار یا وکیل"],
+"ein":["گرفتن EIN و ثبت نام تجاری (DBA)","شناسه کارفرما (EIN) از IRS به‌صورت آنلاین رایگان است. اگر با نامی غیر از نام قانونی خود کار می‌کنید، اظهارنامه نام تجاری را نزد شهرستان ثبت کنید.","IRS؛ Alameda County Clerk-Recorder"],
+"fund":["تأمین سرمایه و ذخیره نقدی","پس‌انداز، وام SBA، وام‌دهندگان محلی یا سرمایه‌گذاران. ذخیره‌ای برای ۳ تا ۶ ماه هزینه ثابت در نظر بگیرید.","بانک‌ها، وام‌دهندگان محلی، وام‌دهندگان SBA"],
+"site":["یافتن مکان و بررسی رفت‌وآمد","اجاره را با فروش پیش‌بینی‌شده مقایسه کنید. یک قاعده رایج این است که اجاره بیش از ۶–۱۰٪ فروش نباشد. پارکینگ، تحویل سفارش و دسترسی پیک را هم بررسی کنید.","دلال املاک تجاری؛ موجر"],
+"zoning":["اطمینان از اینکه کاربری منطقه اجازه رستوران می‌دهد","پیش از امضا، از شهرداری بپرسید که آیا در این نشانی سرو غذا مجاز است و برای منطقه و تعداد صندلی شما چه مجوزی لازم است.","City of Berkeley Planning & Development"],
+"changeuse":["گرفتن مجوز تغییر کاربری","تبدیل مکانی که رستوران نبوده به رستوران معمولاً بیشترین زمان و هزینه را دارد. برخی مجوزها به اطلاع‌رسانی عمومی یا جلسه رسیدگی نیاز دارند.","City of Berkeley Land Use Planning؛ Zoning Adjustments Board"],
+"lease":["مذاکره و امضای اجاره‌نامه","در دوره ساخت اجاره رایگان بخواهید و بندی که اگر مجوزها رد شد بتوانید قرارداد را لغو کنید. تاریخ تمدید را یادداشت کنید. از وکیل بخواهید آن را بررسی کند.","موجر؛ وکیل"],
+"bizlic":["گرفتن پروانه کسب شهر برکلی","هر کسب‌وکاری در برکلی به آن نیاز دارد. مالیات سالانه بر اساس فروش ناخالص است.","City of Berkeley Finance Department"],
+"healthplan":["ارائه نقشه آشپزخانه برای بررسی بهداشتی","پیش از ساخت، نقشه، فهرست تجهیزات و منو را برای بررسی بفرستید. برکلی بخش بهداشت محیط مخصوص به خود دارد که از شهرستان آلامدا جداست.","City of Berkeley Environmental Health Division"],
+"building":["گرفتن مجوزهای ساختمان، لوله‌کشی، برق و تأسیسات","برای ساخت، نصب هود یا لوله‌کشی جدید لازم است. معمولاً معمار یا پیمانکار آن را آماده می‌کند.","City of Berkeley Permit Service Center"],
+"seller":["گرفتن مجوز فروشنده برای مالیات فروش","ثبت‌نام رایگان است. شما مالیات فروش را روی فروش مشمول دریافت و طبق برنامه اظهار می‌کنید.","California Department of Tax and Fee Administration (CDTFA)"],
+"abc":["درخواست مجوز نوشیدنی الکلی","مجوز آبجو و شراب (Type 41) برای رستوران‌های کوچک رایج‌ترین است. مجوز کامل مشروبات (Type 47) می‌تواند بسیار گران‌تر باشد. دوره اطلاع‌رسانی عمومی دارد.","California Department of Alcoholic Beverage Control (ABC)"],
+"sidewalk":["گرفتن مجوز صندلی در پیاده‌رو","میز در پیاده‌رو یا پارکلت به مجوز و نقشه‌ای نیاز دارد که مسیر باز برای عابران را نشان دهد.","City of Berkeley Public Works"],
+"sign":["گرفتن مجوز تابلو","بیشتر تابلوهای بیرونی به تأیید نیاز دارند. برخی مناطق قوانین طراحی دارند.","City of Berkeley Planning & Development"],
+"buildout":["ساخت و تجهیز آشپزخانه","نازک‌کاری، لوله‌کشی، برق، کف و سالن غذا. مکانی که قبلاً رستوران بوده بسیار ارزان‌تر از یک فضای خالی تبدیل می‌شود.","پیمانکار دارای پروانه"],
+"hood":["نصب هود، سیستم اطفای حریق و چربی‌گیر","پخت با شعله یا روغن به هود تهویه با سیستم اطفا نیاز دارد. چربی‌گیر از شبکه فاضلاب محافظت می‌کند.","پیمانکار؛ Berkeley Fire Department؛ EBMUD"],
+"equip":["خرید تجهیزات، وسایل کوچک و صندوق فروش","یخچال، خط پخت، ماشین ظرف‌شویی، میز آماده‌سازی و سیستم صندوق. تجهیزات دست‌دوم می‌تواند هزینه را بسیار کم کند.","تأمین‌کنندگان تجهیزات رستوران"],
+"foodware":["آمادگی برای قوانین ظروف یک‌بار مصرف برکلی","برکلی برای غذا در محل ظروف قابل استفاده مجدد، برای بیرون‌بر اقلام کمپوست‌پذیر یا بازیافت‌پذیر، و برای لیوان یک‌بار مصرف هزینه جداگانه می‌خواهد. برای ظروف و شستشو بودجه بگذارید.","City of Berkeley Zero Waste Division"],
+"employer":["ثبت به‌عنوان کارفرما و بیمه حوادث کار","مالیات حقوق را نزد ایالت ثبت و سیستم حقوق را راه‌اندازی کنید. بیمه حوادث کار از اولین کارمند الزامی است.","California EDD؛ کارگزار بیمه"],
+"wage":["پرداخت حداقل دستمزد برکلی یا بیشتر","برکلی حداقل دستمزد خودش را دارد که از ایالت بالاتر است و هر تیر/ژوئیه به‌روز می‌شود. قوانین مرخصی استعلاجی با حقوق هم مخصوص خودش است. اطلاعیه‌های الزامی را نصب کنید.","City of Berkeley Labor Standards"],
+"hire":["استخدام کارکنان و نوشتن راهنمای آموزش","برای هر نقش شرح وظایف و یک راهنمای ساده آموزشی بنویسید و آموزش چندمهارتی بدهید تا غیبت یک نفر کار را متوقف نکند.","خودتان؛ سایت‌های کاریابی؛ Berkeley City College"],
+"foodsafety":["گواهی ایمنی غذا","دست‌کم یک Certified Food Protection Manager در میان کارکنان. سایر کارکنان غذا باید ظرف ۳۰ روز از استخدام California Food Handler Card بگیرند.","مراکز آموزشی معتبر"],
+"insurance":["خرید بیمه مسئولیت و اموال","موجران معمولاً پیش از ورود مدرک بیمه می‌خواهند. درباره بیمه توقف کسب‌وکار هم بپرسید.","کارگزار بیمه"],
+"inspect":["گذراندن بازرسی‌های نهایی و گرفتن مجوز بهداشت","بازرسی نهایی ساختمان، آتش‌نشانی و بهداشت. تا صدور مجوز بهداشت نمی‌توانید به عموم خدمت بدهید.","City of Berkeley Environmental Health؛ Berkeley Fire Department"],
+"soft":["افتتاح آزمایشی و معرفی","یک سرویس برای دوستان و خانواده منو و کارکنان را می‌آزماید. از مشتریان راضی بخواهید به دوستان بگویند و در اینستاگرام پست بگذارند. کارمزد اپ‌های تحویل را زیر نظر داشته باشید.","خودتان"],
+"track":["پیگیری هزینه‌ها هر هفته","هر هفته غذا به‌علاوه دستمزد را به‌عنوان درصدی از فروش بررسی کنید. پیش از آنکه افزایش هزینه‌ها شما را مجبور کند، با زبانه حاشیه سود تغییر قیمت را بیازمایید.","خودتان؛ دفتردار شما"],
+"renewal":["آمادگی برای تمدید اجاره","دست‌کم یک سال پیش از تمدید، شرایط قرارداد را بررسی کنید و مشاوره بگیرید. هر سال برای تعمیرات و به‌روزرسانی بودجه بگذارید تا مغازه عقب نماند.","خودتان؛ وکیل یا دلال؛ SBDC"]
+},
+"risks":{"cost":"افزایش هزینه‌ها و ذخیره کم","labor":"هزینه بالای دستمزد","city":"مجوزها و خدمات شهری","demand":"مشتریان حساس به قیمت","staff":"نیروی کار و حفظ آن","rent":"اجاره و مکان"},
+"watch":[
+["کارکنان شهرداری به ما گفتند برخی افراد چون در ساختن چیزی مهارت دارند کسب‌وکار راه می‌اندازند، بدون اینکه اول بررسی کنند آیا مشتری کافی حاضر به پرداخت هست یا نه. مالکان هم از پشتوانه مالی بسیار کم خود گفتند.",[["در هشت ماه نخست، هر ماه ۵٬۰۰۰ تا ۸٬۰۰۰ دلار از پول شخصی خود گذاشت تا مغازه باز بماند.","مالک تاکوفروشی"],["هزینه ماهانه حدود ۳۰٬۰۰۰ دلار، بیشترش دستمزد و مواد اولیه.","مالک کافه"]]],
+["دلال املاک تجاری که با او مصاحبه کردیم گفت بازار برکلی محله به محله فرق می‌کند. Elmwood قوی‌ترین خرده‌فروشی را دارد، خرده‌فروشی مرکز شهر مشکل دارد، و San Pablo و University Avenue به مشتریانی وابسته‌اند که عمداً می‌آیند. غذا قوی‌ترین تقاضا را دارد، به‌ویژه نزدیک دانشگاه.",[["مسیرهای دوچرخه و اتوبوس پارکینگ خیابان‌های اصلی را حذف کرده‌اند که به کسب‌وکارهای وابسته به تحویل حضوری آسیب می‌زند. رستوران‌های وابسته به پیک باید از شلوغ‌ترین خیابان‌های مرکز شهر دوری کنند.","دلال املاک تجاری"],["مالکانی که خودشان کسب‌وکار را می‌گردانند و نزدیک زندگی می‌کنند معمولاً بیشتر دوام می‌آورند.","دلال املاک تجاری"]]],
+["مالکان از مجوزهای پیچیده، پروانه‌های گران و قوانین مبهم گفتند، بدون کارمندی که به آن رسیدگی کند. دفتر کسب‌وکار شهرداری هفته‌ای حدود پنج پرسش دریافت می‌کند، بیشتر درباره مکان، پروانه و مجوز.",[["یک روند مجوز حدود شش ماه طول کشید و افتتاح را عقب انداخت.","مالک رستوران"],["پروژه حصار زباله به دلیل الزامات اضافی مجوز، از برآورد ۶٬۰۰۰ دلار به ۱۰٬۰۰۰ دلار رسید.","مالک کافه"]]],
+["مغازه‌های قدیمی برای نوسازی پول لازم دارند، اما مالکانی که فروششان افت کرده از خرج کردن پرهیز می‌کنند. دلال آن را شمشیر دولبه نامید.",[["تعویض هر شیشه شکسته بر اثر خرابکاری حدود دو هزار دلار هزینه دارد.","دلال املاک تجاری"],["تعمیرات و به‌روزرسانی را در بودجه سالانه بگذارید و منتظر فوری شدن آن نمانید.","پیشنهاد ما"]]],
+["دستمزد یکی از بزرگ‌ترین هزینه‌هایی بود که مالکان نام بردند. آموزش کارکنان برای ثابت نگه داشتن کیفیت غذا زمان می‌برد و کارکنان پاره‌وقت ممکن است برای پوشش هزینه‌های خود مشکل داشته باشند.",[["دستمزد از ۴۰–۴۵٪ درآمد در یک رستوران تا حدود ۷۵٪ هزینه ماهانه در رستورانی دیگر متغیر بود.","مصاحبه با مالکان"],["آموزش یک آشپز برای رسیدن به استانداردهای رستوران ممکن است ماه‌ها یا حتی سال‌ها طول بکشد.","مالک رستوران"]]],
+["ساکنان در نظرسنجی ما قیمت و کیفیت غذا را مهم‌ترین دلیل انتخاب محل غذا خوردن دانستند و تحویل را آخر. این جای کمی برای بالا بردن قیمت می‌گذارد.",[["۵۰ نفر از ۵۱ نفر گفتند توصیه دهان‌به‌دهان آن‌ها را به امتحان یک مکان محلی می‌کشاند و ۴۱ نفر اینستاگرام را نام بردند. فقط ۲۷٪ اغلب رستوران‌های جدید را امتحان می‌کنند.","نظرسنجی از ۵۱ ساکن"],["وقتی زباله جمع نمی‌شد، مالک بارها برای بازپرداخت با شهرداری تماس گرفت در حالی که هزینه همچنان دریافت می‌شد.","مالک رستوران"]]]
+],
+"recs":[
+["تقویت برنامه‌ریزی مالی و پیگیری هزینه‌ها","مالکان از جهش ناگهانی قیمت‌ها (شکلات در یک نانوایی از ۳ به ۷٫۷۵ دلار برای هر پوند رسید) و ماه‌ها پرداخت قبض‌ها از پس‌انداز شخصی گفتند. پیگیری ماهانه هزینه‌ها کمک می‌کند مشکلات را زود ببینید."],
+["تقویت آموزش و حفظ کارکنان","دستمزد یکی از بزرگ‌ترین هزینه‌هاست و جایگزینی و آموزش دوباره کارکنان گران است. راهنمای روشن شغلی و آموزش چندمهارتی به ثبات خدمات کمک می‌کند."],
+["کمک گرفتن در الزامات شهری","مالکان گفتند مجوزها، بازرسی‌ها و خدمات شهری دشوارند، به‌ویژه برای کسانی که به انگلیسی مسلط نیستند. از دفتر کسب‌وکار شهرداری شروع کنید."],
+["جذب مشتریان تازه","در نظرسنجی ما، توصیه دهان‌به‌دهان و اینستاگرام بیشتر بازدیدهای نخست را رقم زدند. برنامه‌های شهرداری و گروه‌های محلی می‌توانند در تبلیغ کمک کنند."],
+["برنامه‌ریزی زودهنگام برای اجاره و آینده","تمدید اجاره زمانی است که بسیاری از مالکان تصمیم می‌گیرند بمانند، جابه‌جا شوند یا تعطیل کنند. زود شروع کنید و اگر به بازنشستگی نزدیک هستید، برای جانشینی برنامه بریزید."]
+],
+"res":{
+"sbdc":"مشاوره فردی رایگان درباره بودجه، وام، طرح کسب‌وکار و اجاره.",
+"score":"راهنمایی رایگان از صاحبان کسب‌وکار باتجربه، حضوری یا آنلاین.",
+"rlf":"وام برای کسب‌وکارهای برکلی که شاید واجد شرایط وام بانکی نباشند.",
+"aof":"وام‌دهنده غیرانتفاعی که به کسب‌وکارهای کوچک وام و مربیگری می‌دهد.",
+"sba":"برنامه‌های وام و دوره‌های رایگان اداره کسب‌وکار.",
+"bcc":"کلاس‌های کسب‌وکار ارزان و آموزش شغلی.",
+"edd":"ثبت کارفرما، مالیات حقوق و برنامه‌های استخدام.",
+"labor":"حداقل دستمزد فعلی، قوانین مرخصی استعلاجی و اطلاعیه‌های الزامی محل کار.",
+"oed":"نخستین مرجع برای پرسش درباره پروانه، مجوز، کاربری و یافتن مکان.",
+"permit":"مجوزهای ساختمان، لوله‌کشی، برق و تابلو.",
+"envhealth":"مجوز بهداشت، بررسی نقشه آشپزخانه و بازرسی.",
+"finance":"پروانه کسب و مالیات کسب‌وکار.",
+"c311":"گزارش جمع‌نشدن زباله و دیگر مشکلات خدمات شهری.",
+"cdtfa":"مجوز فروشنده و مالیات فروش.",
+"sos":"ثبت LLC یا شرکت و ارائه گزارش‌های سالانه.",
+"dib":"برنامه شهرداری برای معرفی کسب‌وکارهای محلی.",
+"visitb":"بازاریابی گردشگری محلی و فهرست کسب‌وکارها.",
+"chamber":"آموزش، شبکه‌سازی و تبلیغ برای اعضا.",
+"districts":"برکلی نُه منطقه تجاری دارد، از جمله Downtown، Elmwood، North Shattuck، Gilman، Solano و کریدور University. این مناطق رویداد و تبلیغات مشترک برگزار می‌کنند.",
+"legacy":"کسب‌وکارهای برکلی با ۲۵ سال فعالیت یا بیشتر را ارج می‌نهد. شهرداری بیش از ۲۰۰ مورد را شناسایی کرده است."
+}
+}};</script>
+<script>
+(function(){
+const $ = id => document.getElementById(id);
+const store = {
+  get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+
+/* ================= ENGLISH SOURCE TEXT ================= */
+const EN = {
+dir:'ltr',
+ui:{
+ eyebrow:'Small restaurant research · Berkeley, CA', langLabel:'Language',
+ intro:'Tools for independent restaurant owners: a margin and break-even calculator, a step-by-step roadmap for opening in Berkeley, and a guide to local help.',
+ estPill:'Estimates',
+ estNote:'Dollar figures in the calculator and roadmap are made-up samples. Replace them with your own. Permit steps are general guidance; confirm requirements and fees with each agency.',
+ trNote:'This translation has not been reviewed by a native speaker yet. If something is unclear, switch to English.',
+ trFail:'That language could not be loaded. Showing English.',
+ tabMargins:'Margins & break-even', tabRoadmap:'Opening roadmap', tabRes:'City resources',
+ yourMonth:'Your month', resetSample:'Reset sample', secSales:'Sales', sales:'Monthly sales', salesHint:'Total revenue before costs',
+ check:'Average check per guest', days:'Days open per month', secVar:'Costs that rise with sales',
+ food:'Food & drink cost', foodHint:'Ingredients, drinks, packaging', fees:'Card & delivery-app fees', feesHint:'Share of sales',
+ secFixed:'Costs that stay about the same', labor:'Labor', laborHint:'Wages, payroll tax, benefits', rent:'Rent', rentHint:'Rent, shared building costs, property tax',
+ util:'Utilities', utilHint:'Gas, electric, water, trash', other:'Everything else', otherHint:'Insurance, POS, repairs, loans',
+ laborNote:'Labor is treated as fixed because most schedules don’t shrink on a slow day. If you staff closely to sales, your break-even point will be a bit lower.',
+ kProfit:'Monthly profit', kOfSales:'{p} of sales', kBE:'Break-even sales', kPerMonth:'per month', kGuests:'Guests a day to break even',
+ kServe:'You serve about {n} ({d})', kPrime:'Prime cost', kPrimeHint:'Food + labor. Aim for 60–65% or less',
+ dollarTitle:'Where each sales dollar goes', dollarPer:'per $1.00 of sales', dollarEmpty:'Enter monthly sales to see the breakdown.',
+ dFood:'Food & drink', dLabor:'Labor', dRent:'Rent', dOther:'Utilities & other', dFees:'Fees', dProfit:'Profit', dLoss:'Loss',
+ beTitle:'Break-even point', beSub:'Monthly sales vs. costs, by guests per day', axisGuests:'guests per day', lSales:'Sales', lCosts:'Total costs', lBE:'Break-even: {n}/day', lYou:'You: {n}',
+ priceTitle:'Test a price change', priceLbl:'Change all menu prices by', reactLbl:'How will guests react?', reactHint:'A guess at how many guests stop coming for each 1% price rise',
+ e0:'Nobody notices (0% lost per 1%)', e1:'Loyal regulars (0.3% lost per 1%)', e2:'Typical (0.6% lost per 1%)', e3:'Price-sensitive (1% lost per 1%)', e4:'Very sensitive, e.g. students (1.5% lost per 1%)',
+ now:'Now', after:'After change', rCheck:'Average check', rGuests:'Guests per day', rSales:'Monthly sales', rFoodPct:'Food cost %', rProfit:'Monthly profit', rBE:'Guests a day to break even',
+ moveSlider:'Move the slider to compare.', verdictAdd:'With this guess, the change adds about {d} a month.', verdictCost:'With this guess, the change costs about {d} a month.',
+ verdictLost:'You would serve about {n} fewer guests a month.', verdictTail:'The guest reaction is a guess, so try a few settings.',
+ menuTitle:'Menu items', addItem:'Add item',
+ menuNote:'Plate cost is what the ingredients for one serving cost you. New price uses the price change above. Plates a day is how many you would need to sell to cover the month’s fixed costs if this were the only item.',
+ thItem:'Item', thCost:'Plate cost', thPrice:'Price', thFC:'Food cost', thMargin:'Margin / plate', thNew:'New price', thNewM:'New margin', thPlates:'Plates a day',
+ fcNote:'Food cost colors use a rule of thumb: under 30% is healthy, 30–35% is worth watching, over 35% is high.', newItem:'New item', remove:'Remove',
+ planTitle:'Tell us about your plan', planNote:'Steps change based on your answers.',
+ optNew:'The space was not a restaurant before', optNewHint:'Adds a change-of-use permit, kitchen hood and grease interceptor',
+ optAlc:'We’ll serve beer, wine or spirits', optOut:'We want sidewalk or parklet seating', optStaff:'We’ll have employees (not just owners)',
+ progTitle:'Your progress', clearChecks:'Clear checkmarks', progText:'{d} of {t} steps done',
+ totCost:'Est. startup cost', totTime:'Est. time to open', totSteps:'Steps for your plan', months:'{m} months',
+ rmEstNote:'Cost and time ranges are made-up samples for discussion, not quotes.',
+ riskTitle:'What our research found along the way', riskPill:'From our research',
+ riskNote:'Each tag links a step to one of six challenges from our study of Berkeley restaurants: interviews with 10 owners, 4 employees, a commercial broker and City staff, plus a survey of 51 residents. Select one to see where it shows up.',
+ finding:'Finding {n}',
+ pathTitle:'Your path to opening', pathHint:'Select a stop to see its steps', doneCount:'{d}/{t} done',
+ prev:'Previous', next:'Next', watchH:'From our research', yourPlan:'Your plan', whoLbl:'Who handles it:', free:'Free', ongoing:'Ongoing', wk:'wk', markDone:'Mark done',
+ resTitle:'City resources',
+ resIntro:'Owners in our study told us help exists but is hard to find. This page gathers it in one place, organized by the five recommendations in our paper.',
+ resVerify:'Programs and links change. Confirm details with each organization before relying on them.',
+ recWhy:'Why it matters', visit:'Visit website', cityLink:'Find it on the City of Berkeley website',
+ toolName:'Margin & break-even calculator', toolWhat:'Track your costs and test price changes on this page.', toolLink:'Open the calculator',
+ footer:'Sample figures only. Built for a student research project on small restaurant turnover in Berkeley. Not legal, tax or financial advice.'
+},
+phases:[
+ ['Plan the business','PLAN THE','BUSINESS','Weeks 1–6'],
+ ['Find a location','FIND A','LOCATION','Weeks 4–16'],
+ ['Permits and licenses','PERMITS &','LICENSES','Weeks 8–24'],
+ ['Build out and equip','BUILD OUT','& EQUIP','Weeks 12–30'],
+ ['Hire and train','HIRE &','TRAIN','Weeks 20–32'],
+ ['Open and stay open','OPEN &','STAY OPEN','Weeks 28–36']
+],
+steps:{
+ plan:['Write a business plan and budget','Define your menu, customers and prices, then build a 12-month budget. Use the Margins tab to check that your expected guests per day clear break-even with room to spare.','You; free advising from the Small Business Development Center (SBDC)'],
+ entity:['Choose a legal structure and register it','Sole owner, partnership, LLC or corporation. LLCs and corporations register with the California Secretary of State and pay a yearly state franchise tax (often $800).','California Secretary of State; an accountant or attorney'],
+ ein:['Get an EIN and a business name filing (DBA)','An Employer Identification Number from the IRS is free online. If you use a name other than your legal name, file a Fictitious Business Name statement with the county.','IRS; Alameda County Clerk-Recorder'],
+ fund:['Line up funding and a cash reserve','Savings, SBA loans, community lenders or investors. Plan a reserve that covers 3–6 months of fixed costs.','Banks, community lenders, SBA lenders'],
+ site:['Find a space and check foot traffic','Compare rent with your sales forecast. A common rule of thumb keeps rent at or under 6–10% of sales. Check parking, pickup and delivery access too.','Commercial broker; landlord'],
+ zoning:['Confirm zoning allows a restaurant','Before signing, ask the City whether food service is allowed at the address and which permit you need for your district and seating.','City of Berkeley Planning & Development'],
+ changeuse:['Get a use permit for a change of use','Turning a space that was not a restaurant into one usually takes the longest and costs the most. Some permits require public notice or a hearing.','City of Berkeley Land Use Planning; Zoning Adjustments Board'],
+ lease:['Negotiate and sign the lease','Ask for free rent during build-out and a clause that lets you exit if permits are denied. Note the renewal date. Have an attorney review it.','Landlord; attorney'],
+ bizlic:['Get a City of Berkeley business license','Every business in Berkeley needs one. The yearly tax is based on gross sales.','City of Berkeley Finance Department'],
+ healthplan:['Submit kitchen plans for health review','Send your floor plan, equipment list and menu for review before construction. Berkeley has its own Environmental Health Division, separate from Alameda County.','City of Berkeley Environmental Health Division'],
+ building:['Get building, plumbing, electrical and mechanical permits','Needed for construction, hood installation or new plumbing. Your architect or contractor usually prepares them.','City of Berkeley Permit Service Center'],
+ seller:['Get a seller’s permit for sales tax','Free to register. You collect sales tax on taxable sales and file returns on a set schedule.','California Department of Tax and Fee Administration (CDTFA)'],
+ abc:['Apply for an alcohol license','Beer and wine (Type 41) is most common for small restaurants. A full liquor license (Type 47) can cost much more. Includes a public notice period.','California Department of Alcoholic Beverage Control (ABC)'],
+ sidewalk:['Get a sidewalk seating permit','Tables on the sidewalk or in a parklet need a permit and a site plan showing clear walking space.','City of Berkeley Public Works'],
+ sign:['Get a sign permit','Most outdoor signs need approval. Some districts have design rules.','City of Berkeley Planning & Development'],
+ buildout:['Construction and kitchen build-out','Finishes, plumbing, electrical, flooring and dining room. A former restaurant space costs much less to convert than an empty shell.','Licensed contractor'],
+ hood:['Install hood, fire suppression and grease interceptor','Cooking with flame or grease needs a ventilation hood with fire suppression. Grease capture protects the sewer system.','Contractor; Berkeley Fire Department; EBMUD'],
+ equip:['Buy equipment, smallwares and POS','Refrigeration, cooking line, dish machine, prep tables and a point-of-sale system. Used equipment can cut this a lot.','Restaurant supply vendors'],
+ foodware:['Plan for Berkeley’s disposable foodware rules','Berkeley requires reusable dishes for dine-in, compostable or recyclable takeout items, and a charge on disposable cups. Budget for reusables and dishwashing.','City of Berkeley Zero Waste Division'],
+ employer:['Register as an employer and get workers’ comp','Register for payroll taxes with the state and set up payroll. Workers’ compensation insurance is required from your first employee.','California EDD; insurance broker'],
+ wage:['Pay at least the Berkeley minimum wage','Berkeley sets its own minimum wage, higher than the state’s, and updates it every July. It also has its own paid sick leave rules. Post the required notices.','City of Berkeley Labor Standards'],
+ hire:['Hire staff and write training guides','Write a job description and a simple training manual for each role, and cross-train so one absence does not stop service.','You; job boards; Berkeley City College'],
+ foodsafety:['Food safety certification','At least one Certified Food Protection Manager on staff. Other food workers need a California Food Handler Card within 30 days of hire.','Accredited training providers'],
+ insurance:['Buy liability and property insurance','Landlords usually require proof before you move in. Ask about business interruption coverage.','Insurance broker'],
+ inspect:['Pass final inspections and get your health permit','Building final, fire inspection and health inspection. You cannot serve the public until the health permit is issued.','City of Berkeley Environmental Health; Berkeley Fire Department'],
+ soft:['Soft opening and getting the word out','A friends-and-family service tests the menu and staff. Ask happy guests to tell friends and post on Instagram. Watch delivery-app fees.','You'],
+ track:['Track costs every week','Check food plus labor as a share of sales each week. Use the Margins tab to test price changes before rising costs force them.','You; your bookkeeper'],
+ renewal:['Plan for your lease renewal','Start reviewing lease terms at least a year before renewal and get advice. Budget for repairs and updates each year so the storefront does not fall behind.','You; attorney or broker; SBDC']
+},
+risks:{
+ cost:'Rising costs & thin reserves', labor:'High labor costs', city:'Permits & city services',
+ demand:'Price-sensitive customers', staff:'Staffing & retention', rent:'Leases & location'
+},
+watch:[
+ ['City staff told us some people open because they are skilled at making something, without first checking whether enough customers will pay for it. Owners also described how little cushion they had.',
+  [['Put $5,000–$8,000 of personal money into the business each month for the first eight months to keep it open.','Taqueria owner'],
+   ['Monthly operating costs of about $30,000, mostly wages and ingredients.','Cafe owner']]],
+ ['The commercial broker we interviewed said Berkeley’s market varies by neighborhood. Elmwood has the strongest retail, Downtown retail struggles, and San Pablo and University Avenue depend on destination customers. Food is the strongest demand, especially near campus.',
+  [['Bike and bus lanes removed parking on major streets, which hurts businesses that rely on pickup. Delivery-dependent restaurants should avoid the busiest downtown streets.','Commercial broker'],
+   ['Owners who run their own business and live locally tend to last longest.','Commercial broker']]],
+ ['Owners described complicated permits, costly licenses and unclear rules, with no staff to handle them. The City’s business office gets about five questions a week, mostly about location, licensing and permits.',
+  [['One permit process took about six months and delayed opening.','Restaurant owner'],
+   ['A trash enclosure project grew from an estimated $6,000 to $10,000 because of extra permit requirements.','Cafe owner']]],
+ ['Older storefronts need money to refresh, but owners whose sales are down hesitate to spend it. The broker called this a double-edged sword.',
+  [['Broken windows from vandalism cost a couple of thousand dollars each to replace.','Commercial broker'],
+   ['Put repairs and updates in the yearly budget instead of waiting until they are urgent.','Our recommendation']]],
+ ['Labor was one of the largest costs owners named. Training staff to keep food quality consistent takes time, and part-time workers may struggle to cover their own expenses.',
+  [['Labor ranged from 40–45% of revenue at one restaurant to about 75% of monthly expenses at another.','Owner interviews'],
+   ['Training a cook to meet the restaurant’s standards can take months or even years.','Restaurant owner']]],
+ ['Residents in our survey ranked price and food quality as the top reasons they choose where to eat, and delivery last. That leaves little room to raise prices.',
+  [['50 of 51 people said word of mouth gets them to try a local spot, and 41 named Instagram. Only 27% often try new restaurants.','Survey of 51 residents'],
+   ['Missed trash pickups meant repeated calls to the City for refunds while fees kept being charged.','Restaurant owner']]]
+],
+recs:[
+ ['Build financial planning and cost tracking','Owners told us about sudden price jumps (chocolate went from $3 to $7.75 a pound at one bakery) and months of paying bills from personal savings. Tracking costs every month helps you see problems early.'],
+ ['Strengthen staff training and retention','Labor is one of the largest costs, and replacing and retraining workers is expensive. Clear job guides and cross-training help keep service steady.'],
+ ['Get help with city requirements','Owners said permits, inspections and city services were hard to navigate, especially for owners who are not fluent in English. Start with the City’s business office.'],
+ ['Reach new customers','Word of mouth and Instagram drive most first visits in our survey. City programs and local groups can help with promotion.'],
+ ['Plan ahead for your lease and the future','Lease renewals are when many owners decide whether to stay, move or close. Start early, and plan for succession if you are nearing retirement.']
+],
+res:{
+ sbdc:'Free one-on-one advising on budgets, loans, business plans and leases.',
+ score:'Free mentoring from experienced business owners, in person or online.',
+ rlf:'Loans for Berkeley businesses that may not qualify for a bank loan.',
+ aof:'Nonprofit lender offering small business loans and coaching.',
+ sba:'Loan programs and free courses on running a business.',
+ bcc:'Affordable business classes and job training.',
+ edd:'Employer registration, payroll taxes and hiring programs.',
+ labor:'Current minimum wage, paid sick leave rules and required workplace notices.',
+ oed:'First stop for questions about licenses, permits, zoning and finding a location.',
+ permit:'Building, plumbing, electrical and sign permits.',
+ envhealth:'Health permits, kitchen plan review and inspections.',
+ finance:'Business licenses and business tax.',
+ c311:'Report missed trash pickups and other city service problems.',
+ cdtfa:'Seller’s permits and sales tax.',
+ sos:'Register an LLC or corporation and file yearly statements.',
+ dib:'City program that promotes local businesses.',
+ visitb:'Local tourism marketing and listings.',
+ chamber:'Training, networking and promotion for members.',
+ districts:'Berkeley has nine commercial districts, including Downtown, Elmwood, North Shattuck, Gilman, Solano and the University corridor. They run events and shared marketing.',
+ legacy:'Recognizes Berkeley businesses open 25 years or more. The City has identified more than 200.'
+}
+};
+
+/* ================= LANGUAGE ================= */
+const LANGS = [['en','English'],['es','Español'],['zh-Hant','繁體中文'],['yue','廣東話'],['vi','Tiếng Việt'],['ko','한국어'],['ja','日本語'],['ar','العربية'],['fa','فارسی']];
+let L = null, curLang = 'en';
+function t(k, v){ let s = (L && L.ui && L.ui[k]) || EN.ui[k] || k; if(v) for(const x in v) s = s.split('{'+x+'}').join(v[x]); return s; }
+const tPh = i => (L && L.phases && L.phases[i]) || EN.phases[i];
+const tSt = id => (L && L.steps && L.steps[id]) || EN.steps[id];
+const tRk = k => (L && L.risks && L.risks[k]) || EN.risks[k];
+const tWa = i => (L && L.watch && L.watch[i]) || EN.watch[i];
+const tRc = i => (L && L.recs && L.recs[i]) || EN.recs[i];
+const tRs = id => (L && L.res && L.res[id]) || EN.res[id];
+
+function applyStatic(){
+  document.querySelectorAll('[data-i]').forEach(el => { el.textContent = t(el.dataset.i); });
+  $('dollarBar').setAttribute('aria-label', t('dollarTitle'));
+}
+$('lang').innerHTML = LANGS.map(([c,n]) => `<option value="${c}" lang="${c}">${n}</option>`).join('');
+async function setLang(code, quiet){
+  let failed = false;
+  const packs = window.__PACKS || {};
+  if(code === 'en'){ L = null; }
+  else if(packs[code]){ L = packs[code]; }
+  else {
+    try{ const r = await fetch('i18n/' + code + '.json'); if(!r.ok) throw new Error(r.status); L = await r.json(); }
+    catch(e){ L = null; failed = true; code = 'en'; }
+  }
+  curLang = code; $('lang').value = code;
+  document.documentElement.lang = code;
+  document.documentElement.dir = (L && L.dir) || 'ltr';
+  store.set('bet-lang', code);
+  const n = $('trNote');
+  if(failed && !quiet){ n.hidden = false; n.textContent = EN.ui.trFail; }
+  else if(L){ n.hidden = false; n.textContent = t('trNote'); }
+  else n.hidden = true;
+  renderEverything();
+}
+$('lang').addEventListener('change', e => setLang(e.target.value));
+
+/* ================= ROUTING ================= */
+function route(){
+  const h = location.hash.slice(1);
+  const v = ['roadmap','resources'].includes(h) ? h : 'margins';
+  ['margins','roadmap','resources'].forEach(k => {
+    $('view-'+k).hidden = v !== k;
+    if(v === k) $('tab-'+k).setAttribute('aria-current','page'); else $('tab-'+k).removeAttribute('aria-current');
+  });
+}
+window.addEventListener('hashchange', route); route();
+
+/* ================= MARGIN CALCULATOR ================= */
+const fmt$ = (n, d=0) => (n<0?'−$':'$') + Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fmtPct = (n, d=1) => (n*100).toFixed(d) + '%';
+const SAMPLE = {sales:82000, check:21, days:28, food:25400, fees:3.5, labor:26500, rent:9200, util:2700, other:5400};
+const KEYS = Object.keys(SAMPLE);
+function loadMonth(vals){ KEYS.forEach(k => $(k).value = vals[k]); }
+loadMonth(store.get('bet-month') || SAMPLE);
+function readMonth(){ const o={}; KEYS.forEach(k => o[k] = Math.max(0, parseFloat($(k).value)||0)); o.days=Math.max(1,o.days); o.check=Math.max(0.01,o.check); return o; }
+
+function model(m, p=0, e=0){
+  const coverF = Math.max(0, 1 - e*p);
+  const sales = m.sales*(1+p)*coverF, food = m.food*coverF, fee = sales*m.fees/100;
+  const fixed = m.labor + m.rent + m.util + m.other;
+  const profit = sales - food - fee - fixed;
+  const check = m.check*(1+p);
+  const foodPct = m.sales>0 ? m.food/(m.sales*(1+p)) : 0;
+  const cm = 1 - foodPct - m.fees/100;
+  const beSales = cm>0 ? fixed/cm : Infinity;
+  return {sales, food, fee, fixed, profit, check, foodPct, cm, beSales, covers: sales/check/m.days, beCovers: beSales/check/m.days,
+    margin: sales>0?profit/sales:0, prime: sales>0?(food+m.labor)/sales:0};
+}
+function renderKpis(m, r){
+  const cushion = r.covers - r.beCovers;
+  const primeCls = r.prime<=0.60?'good':r.prime<=0.66?'warn':'bad';
+  const d = (cushion>=0?'+':'') + Math.round(cushion);
+  $('kpis').innerHTML = `
+    <div class="kpi"><span class="k">${t('kProfit')}</span><span class="v ${r.profit>=0?'good':'bad'}">${fmt$(r.profit)}</span><span class="h muted">${t('kOfSales',{p:fmtPct(r.margin)})}</span></div>
+    <div class="kpi"><span class="k">${t('kBE')}</span><span class="v">${isFinite(r.beSales)?fmt$(r.beSales):'—'}</span><span class="h muted">${t('kPerMonth')}</span></div>
+    <div class="kpi"><span class="k">${t('kGuests')}</span><span class="v">${isFinite(r.beCovers)?Math.ceil(r.beCovers):'—'}</span><span class="h ${cushion>=0?'good':'bad'}">${t('kServe',{n:Math.round(r.covers), d})}</span></div>
+    <div class="kpi"><span class="k">${t('kPrime')}</span><span class="v ${primeCls}">${fmtPct(r.prime)}</span><span class="h muted">${t('kPrimeHint')}</span></div>`;
+}
+function renderDollar(m, r){
+  if(r.sales<=0){ $('dollarBar').innerHTML=''; $('dollarLegend').innerHTML=`<span class="muted">${t('dollarEmpty')}</span>`; return; }
+  const parts = [[t('dFood'), r.food, 'c-food'], [t('dLabor'), m.labor, 'c-labor'], [t('dRent'), m.rent, 'c-occ'], [t('dOther'), m.util+m.other, 'c-other'], [t('dFees'), r.fee, 'c-fee']];
+  const base = Math.max(r.sales, parts.reduce((a,p)=>a+p[1],0));
+  let bar = parts.map(p=>`<div class="${p[2]}" style="width:${p[1]/base*100}%" title="${esc(p[0])}"></div>`).join('');
+  if(r.profit>0) bar += `<div class="c-profit" style="width:${r.profit/base*100}%" title="${esc(t('dProfit'))}"></div>`;
+  $('dollarBar').innerHTML = bar;
+  const cents = v => Math.round(v/r.sales*100) + '¢';
+  $('dollarLegend').innerHTML = parts.map(p=>`<span><i class="${p[2]}"></i>${p[0]} <b class="num">${cents(p[1])}</b></span>`).join('') +
+    (r.profit>=0 ? `<span><i class="c-profit"></i>${t('dProfit')} <b class="num">${cents(r.profit)}</b></span>` : `<span class="bad"><i class="c-loss"></i>${t('dLoss')} <b class="num">${cents(-r.profit)}</b></span>`);
+}
+function niceStep(max){ const raw=max/5; const p=Math.pow(10,Math.floor(Math.log10(raw))); const n=raw/p; return (n<=1?1:n<=2?2:n<=5?5:10)*p; }
+function renderChart(m, r){
+  const W=640,H=300,L0=64,R=20,T=18,B=40, pw=W-L0-R, ph=H-T-B;
+  const be = isFinite(r.beCovers)? r.beCovers : r.covers*2;
+  const xMax = Math.max(10, Math.ceil(Math.max(r.covers, be)*1.35/10)*10);
+  const revAt = c => c*r.check*m.days, costAt = c => r.fixed + revAt(c)*(r.foodPct + m.fees/100);
+  const yMaxRaw = Math.max(revAt(xMax), costAt(xMax)), ys = niceStep(yMaxRaw), yMax = Math.ceil(yMaxRaw/ys)*ys, xs = niceStep(xMax);
+  const X = c => L0 + c/xMax*pw, Y = v => T + ph - v/yMax*ph;
+  let g='';
+  for(let v=0; v<=yMax+1; v+=ys){ g+=`<line class="gridl" x1="${L0}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L0-8}" y="${Y(v)+4}" text-anchor="end">${v>=1000?'$'+Math.round(v/1000)+'k':'$'+v}</text>`; }
+  for(let c=0; c<=xMax; c+=xs){ g+=`<text x="${X(c)}" y="${H-B+18}" text-anchor="middle">${c}</text>`; }
+  g+=`<text x="${L0+pw/2}" y="${H-4}" text-anchor="middle">${esc(t('axisGuests'))}</text><line class="axis" x1="${L0}" x2="${W-R}" y1="${Y(0)}" y2="${Y(0)}"/>`;
+  const beIn = isFinite(r.beCovers) && r.beCovers<xMax;
+  if(beIn){ const bx=r.beCovers;
+    g+=`<polygon class="losszone" points="${X(0)},${Y(revAt(0))} ${X(bx)},${Y(revAt(bx))} ${X(0)},${Y(costAt(0))}"/><polygon class="profitzone" points="${X(bx)},${Y(revAt(bx))} ${X(xMax)},${Y(revAt(xMax))} ${X(xMax)},${Y(costAt(xMax))}"/>`; }
+  g+=`<line class="cost" x1="${X(0)}" y1="${Y(costAt(0))}" x2="${X(xMax)}" y2="${Y(costAt(xMax))}"/><line class="rev" x1="${X(0)}" y1="${Y(0)}" x2="${X(xMax)}" y2="${Y(revAt(xMax))}"/>`;
+  g+=`<text class="lbl" x="${X(xMax)-4}" y="${Y(revAt(xMax))-8}" text-anchor="end" style="fill:var(--rev)">${esc(t('lSales'))}</text><text class="lbl" x="${X(xMax)-4}" y="${Y(costAt(xMax))+18}" text-anchor="end" style="fill:var(--cost)">${esc(t('lCosts'))}</text>`;
+  if(beIn){ const bx=X(r.beCovers), by=Y(revAt(r.beCovers)), anchor = bx > L0+pw*0.6 ? 'end':'start';
+    g+=`<line class="be" x1="${bx}" x2="${bx}" y1="${by}" y2="${Y(0)}"/><circle class="dot-be" cx="${bx}" cy="${by}" r="5"/><text class="lbl" x="${bx+(anchor==='end'?-10:10)}" y="${by-10}" text-anchor="${anchor}">${esc(t('lBE',{n:Math.ceil(r.beCovers)}))}</text>`; }
+  if(r.covers>0 && r.covers<=xMax){ const cx=X(r.covers), cy=Y(revAt(r.covers));
+    g+=`<circle class="dot-now" cx="${cx}" cy="${cy}" r="6"/><text class="lbl" x="${cx}" y="${cy+22}" text-anchor="middle">${esc(t('lYou',{n:Math.round(r.covers)}))}</text>`; }
+  $('beChart').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t('beTitle'))}" direction="ltr">${g}</svg>`;
+}
+function arrow(a,b,hi){ const d=b-a; if(Math.abs(d)<1e-9) return ''; const good = hi? d>0 : d<0; return `<span class="delta ${good?'good':'bad'}">${d>0?'▲':'▼'}</span>`; }
+function renderPrice(m){
+  const p = parseFloat($('priceChange').value)/100, e = parseFloat($('elastic').value);
+  $('priceOut').textContent = (p>0?'+':'') + Math.round(p*100) + '%';
+  const a = model(m), b = model(m,p,e);
+  const be = x => isFinite(x)?Math.ceil(x):'—';
+  const rows = [
+    [t('rCheck'), fmt$(a.check,2), fmt$(b.check,2), arrow(a.check,b.check,true)],
+    [t('rGuests'), Math.round(a.covers), Math.round(b.covers), arrow(a.covers,b.covers,true)],
+    [t('rSales'), fmt$(a.sales), fmt$(b.sales), arrow(a.sales,b.sales,true)],
+    [t('rFoodPct'), fmtPct(a.foodPct), fmtPct(b.foodPct), arrow(a.foodPct,b.foodPct,false)],
+    [t('rProfit'), fmt$(a.profit), fmt$(b.profit), arrow(a.profit,b.profit,true)],
+    [t('rBE'), be(a.beCovers), be(b.beCovers), arrow(a.beCovers,b.beCovers,false)],
+  ];
+  $('compareBody').innerHTML = rows.map(r=>`<tr><td>${r[0]}</td><td class="r num">${r[1]}</td><td class="r num">${r[2]}${r[3]}</td></tr>`).join('');
+  const d = b.profit - a.profit, lost = Math.round((a.covers-b.covers)*m.days);
+  $('priceVerdict').textContent = p===0 ? t('moveSlider') :
+    [t(d>=0?'verdictAdd':'verdictCost',{d:fmt$(Math.abs(d))}), lost>0?t('verdictLost',{n:lost}):'', t('verdictTail')].filter(Boolean).join(' ');
+  return p;
+}
+
+const SAMPLE_DISHES = [
+  {n:'Breakfast burrito', c:3.40, p:12.00}, {n:'Chicken pho (large)', c:4.60, p:16.50}, {n:'Margherita pizza', c:3.90, p:17.00},
+  {n:'Seasonal grain bowl', c:4.25, p:14.50}, {n:'Fish tacos (2)', c:4.80, p:13.00}, {n:'Oat milk latte', c:1.10, p:5.75}
+];
+let dishes = store.get('bet-dishes') || SAMPLE_DISHES.map(d=>({...d}));
+function buildDishes(){
+  $('dishBody').innerHTML = dishes.map((d,i)=>`<tr data-i="${i}">
+    <td><input type="text" id="dn${i}" value="${esc(d.n)}" aria-label="${esc(t('thItem'))}"></td>
+    <td class="r"><div class="money"><span>$</span><input type="number" id="dc${i}" step="0.05" min="0" value="${d.c}" aria-label="${esc(t('thCost'))}"></div></td>
+    <td class="r"><div class="money"><span>$</span><input type="number" id="dp${i}" step="0.25" min="0" value="${d.p}" aria-label="${esc(t('thPrice'))}"></div></td>
+    <td class="r" id="dfc${i}"></td><td class="r num" id="dm${i}"></td><td class="r num" id="dnp${i}"></td><td class="r num" id="dnm${i}"></td><td class="r num" id="dpd${i}"></td>
+    <td><button class="x" type="button" data-del="${i}" aria-label="${esc(t('remove')+': '+d.n)}">×</button></td></tr>`).join('');
+}
+function updateDishes(m, p){
+  const fixedDay = (m.labor+m.rent+m.util+m.other)/m.days;
+  dishes.forEach((d,i)=>{
+    const fc = d.p>0 ? d.c/d.p : 0, cls = fc<0.30?'good':fc<=0.35?'warn':'bad';
+    $('dfc'+i).innerHTML = d.p>0?`<span class="badge ${cls}">${fmtPct(fc)}</span>`:'—';
+    $('dm'+i).textContent = fmt$(d.p-d.c,2);
+    const np = Math.round(d.p*(1+p)*20)/20;
+    $('dnp'+i).textContent = fmt$(np,2);
+    $('dnm'+i).textContent = fmt$(np-d.c,2);
+    const net = np*(1-m.fees/100) - d.c;
+    $('dpd'+i).textContent = net>0 ? Math.ceil(fixedDay/net) : '—';
+  });
+}
+$('dishBody').addEventListener('input', e=>{
+  const tr = e.target.closest('tr'); if(!tr) return; const i=+tr.dataset.i;
+  dishes[i] = {n:$('dn'+i).value, c:parseFloat($('dc'+i).value)||0, p:parseFloat($('dp'+i).value)||0};
+  store.set('bet-dishes', dishes); renderCalc();
+});
+$('dishBody').addEventListener('click', e=>{ const b = e.target.closest('[data-del]'); if(!b) return; dishes.splice(+b.dataset.del,1); store.set('bet-dishes', dishes); buildDishes(); renderCalc(); });
+$('addDish').addEventListener('click', ()=>{ dishes.push({n:t('newItem'), c:3.00, p:12.00}); store.set('bet-dishes', dishes); buildDishes(); renderCalc(); $('dn'+(dishes.length-1)).select(); });
+$('resetDishes').addEventListener('click', ()=>{ dishes = SAMPLE_DISHES.map(d=>({...d})); store.set('bet-dishes', dishes); buildDishes(); renderCalc(); });
+
+function renderCalc(){
+  const m = readMonth(); store.set('bet-month', m);
+  const r = model(m);
+  renderKpis(m,r); renderDollar(m,r); renderChart(m,r);
+  updateDishes(m, renderPrice(m));
+}
+$('monthFields').addEventListener('input', renderCalc);
+$('priceChange').addEventListener('input', renderCalc);
+$('elastic').addEventListener('change', renderCalc);
+$('resetMonth').addEventListener('click', ()=>{ loadMonth(SAMPLE); renderCalc(); });
+
+/* ================= ROADMAP ================= */
+// cost ranges in dollars, time in weeks: invented estimates. Text lives in EN / language packs.
+const PHASES = [
+ {steps:[{id:'plan',cost:[0,1500],wk:[3,6]},{id:'entity',cost:[70,900],wk:[1,3]},{id:'ein',cost:[0,100],wk:[0.5,2]},{id:'fund',cost:[0,0],wk:[2,12]}]},
+ {steps:[{id:'site',cost:[0,500],wk:[4,12]},{id:'zoning',cost:[0,600],wk:[1,4]},{id:'changeuse',cond:'optNewSpace',cost:[3000,15000],wk:[8,24]},{id:'lease',cost:[5000,30000],wk:[2,6]}]},
+ {steps:[{id:'bizlic',cost:[100,600],wk:[1,3]},{id:'healthplan',cost:[800,2500],wk:[3,8]},{id:'building',cost:[2000,12000],wk:[4,12]},{id:'seller',cost:[0,0],wk:[0.5,2]},
+   {id:'abc',cond:'optAlcohol',cost:[600,20000],wk:[8,24]},{id:'sidewalk',cond:'optOutdoor',cost:[300,5000],wk:[3,10]},{id:'sign',cost:[150,800],wk:[1,4]}]},
+ {steps:[{id:'buildout',cost:[20000,120000],wk:[6,16]},{id:'hood',cond:'optNewSpace',cost:[15000,60000],wk:[4,10]},{id:'equip',cost:[25000,90000],wk:[2,6]},{id:'foodware',cost:[500,3000],wk:[1,2]}]},
+ {cond:'optStaff', steps:[{id:'employer',cost:[1500,8000],wk:[1,3]},{id:'wage',cost:[0,0],wk:[0.5,1]},{id:'hire',cost:[500,4000],wk:[3,8]},{id:'foodsafety',cost:[150,800],wk:[1,4]}]},
+ {steps:[{id:'insurance',cost:[2000,7000],wk:[1,2]},{id:'inspect',cost:[700,2000],wk:[1,3]},{id:'soft',cost:[1000,8000],wk:[1,3]},{id:'track',cost:[0,0],wk:[0,0]},{id:'renewal',cost:[0,1500],wk:[0,0]}]},
+];
+const LOOK = [
+ {c:['#F7B500','#E07B00'], ic:'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V17h5v-1.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z'},
+ {c:['#E07B00','#EC407A'], ic:'M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zM12 7.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z'},
+ {c:['#EC407A','#42A5F5'], ic:'M7 3h7l5 5v13H7zM14 3v5h5M10 14l2 2 4-4'},
+ {c:['#42A5F5','#26A69A'], ic:'M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z'},
+ {c:['#26A69A','#F7B500'], ic:'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 11a3 3 0 1 0 0-6M17 14c2.5.4 4 2.8 4 6'},
+ {c:['#F7B500','#E07B00'], ic:'M4 10v10h16V10M3 4h18l-1.5 6h-15zM10 20v-5h4v5'},
+];
+PHASES.forEach((p,i)=>{ p.i = i; Object.assign(p, LOOK[i]); });
+
+// research findings (from the team's paper) used as tags
+const RISKS = { cost:{c:'#D9822B',f:1}, labor:{c:'#4F8FD0',f:2}, city:{c:'#D6457A',f:3}, demand:{c:'#2BA58F',f:4}, staff:{c:'#8A6FB0',f:5}, rent:{c:'#7E8C84',f:6} };
+const STEP_RISK = {
+  plan:['demand','cost'], entity:['city'], fund:['cost'], site:['rent','demand'], zoning:['city'], changeuse:['city','cost'], lease:['rent'],
+  bizlic:['city'], healthplan:['city'], building:['city','cost'], abc:['city'], sidewalk:['city'], sign:['city'],
+  buildout:['cost'], hood:['cost','city'], equip:['cost'], foodware:['city','cost'], employer:['labor'], wage:['labor'],
+  hire:['staff'], foodsafety:['staff'], insurance:['cost'], inspect:['city'], soft:['demand'], track:['cost','labor'], renewal:['rent']
+};
+PHASES.forEach(p=>p.steps.forEach(s=>s.risk = STEP_RISK[s.id]||[]));
+
+let checks = store.get('bet-checks') || {};
+let riskFilter = null;
+const opts = ['optNewSpace','optAlcohol','optOutdoor','optStaff'];
+const savedOpts = store.get('bet-opts'); if(savedOpts) opts.forEach(o=>{ if(o in savedOpts) $(o).checked = savedOpts[o]; });
+const on = c => !c || $(c).checked;
+const fmtK = n => n>=1000 ? '$'+(n/1000).toFixed(n>=10000?0:1).replace(/\.0$/,'')+'k' : '$'+n;
+const costTxt = c => c[1]===0 ? t('free') : fmtK(c[0])+'–'+fmtK(c[1]);
+const wkTxt = w => w[1]===0 ? t('ongoing') : (w[0]===w[1]? w[0] : (w[0]<1?'<1':w[0])+'–'+w[1]) + ' ' + t('wk');
+const riskChip = k => `<span class="risk"><i style="background:${RISKS[k].c}"></i>${esc(tRk(k))}</span>`;
+let selected = store.get('bet-sel'); if(typeof selected !== 'number') selected = 0;
+const isNarrow = () => window.innerWidth < 700;
+
+function renderLegend(vis){
+  const counts = {}; Object.keys(RISKS).forEach(k=>counts[k]=0);
+  vis.forEach(v=>v.steps.forEach(s=>s.risk.forEach(k=>counts[k]++)));
+  $('riskLegend').innerHTML = Object.keys(RISKS).map(k=>`<button type="button" class="risk" data-risk="${k}" aria-pressed="${riskFilter===k}"><i style="background:${RISKS[k].c}"></i>${esc(tRk(k))} <span class="ct">${counts[k]}</span></button>`).join('');
+}
+$('riskLegend').addEventListener('click', e=>{ const b=e.target.closest('[data-risk]'); if(!b) return; riskFilter = riskFilter===b.dataset.risk ? null : b.dataset.risk; renderRoadmap(); });
+
+function renderMap(vis, si){
+  const narrow = isNarrow(), n = vis.length, pts = [];
+  let W, H, r;
+  if(!narrow){
+    W=960; r=60; const per=3, xs=[200,480,760], rows=Math.ceil(n/per);
+    vis.forEach((v,i)=>{ const row=Math.floor(i/per), col=i%per; pts.push({x: row%2===0?xs[col]:xs[per-1-col], y:110+row*270, row}); });
+    H = 110+(rows-1)*270 + r + 78;
+  } else {
+    W=360; r=44;
+    vis.forEach((v,i)=>pts.push({x: i%2? 250:110, y:80+i*205, row:i}));
+    H = 80+(n-1)*205 + r + 74;
+  }
+  const sw = narrow?7:9;
+  let g='';
+  const a0=pts[0], c0=vis[0].ph.c[0];
+  if(!narrow) g+=`<path d="M40 ${a0.y} L${a0.x} ${a0.y}" stroke="${c0}" stroke-width="${sw}" stroke-linecap="round" fill="none"/><circle cx="40" cy="${a0.y}" r="9" fill="${c0}"/>`;
+  else g+=`<path d="M${a0.x} 14 L${a0.x} ${a0.y}" stroke="${c0}" stroke-width="${sw}" stroke-linecap="round" fill="none"/><circle cx="${a0.x}" cy="14" r="8" fill="${c0}"/>`;
+  for(let i=0;i<n-1;i++){
+    const a=pts[i], b=pts[i+1], col=vis[i].ph.c[1];
+    let d;
+    if(!narrow && a.row!==b.row){ const cx=a.x+(a.row%2===0?1:-1)*185; d=`M${a.x} ${a.y} C${cx} ${a.y} ${cx} ${b.y} ${b.x} ${b.y}`; }
+    else if(!narrow){
+      d=`M${a.x} ${a.y} L${b.x} ${b.y}`; const mx=(a.x+b.x)/2;
+      g+=`<circle cx="${mx-34}" cy="${a.y+24}" r="5" fill="${col}"/><path d="M${mx-18} ${a.y+24} h18 M${mx+6} ${a.y+24} h26 M${mx-6} ${a.y+36} h34" stroke="${col}" stroke-width="4" stroke-linecap="round" opacity=".85"/>`;
+    }
+    else d=`M${a.x} ${a.y} C${a.x} ${a.y+110} ${b.x} ${b.y-110} ${b.x} ${b.y}`;
+    g+=`<path d="${d}" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" fill="none"/>`;
+  }
+  const z=pts[n-1], cz=vis[n-1].ph.c[1];
+  const dir = narrow ? (z.x<180?1:-1) : (z.row%2===0?1:-1);
+  const ex = Math.min(W-30, Math.max(30, z.x + dir*(narrow?95:170)));
+  g+=`<path d="M${z.x} ${z.y} L${ex} ${z.y}" stroke="${cz}" stroke-width="${sw}" stroke-linecap="round" fill="none"/><circle cx="${ex}" cy="${z.y}" r="${narrow?8:10}" fill="${cz}"/>`;
+  vis.forEach((v,i)=>{
+    const {x,y}=pts[i], [ca,cb]=v.ph.c, rw=r*0.27, ri=r*0.6, s=r*0.78/24;
+    const isSel = i===si, isDone = v.done===v.steps.length, txt = tPh(v.ph.i);
+    g+=`<g class="node" tabindex="0" role="button" data-i="${i}" aria-pressed="${isSel}" aria-label="${esc(txt[0])}: ${esc(t('doneCount',{d:v.done,t:v.steps.length}))}">`;
+    g+=`<circle class="focus" cx="${x}" cy="${y}" r="${r+20}" fill="none" stroke="transparent" stroke-width="3"/><circle class="hov" cx="${x}" cy="${y}" r="${r+13}" fill="rgba(255,255,255,.08)"/>`;
+    if(isSel) g+=`<circle cx="${x}" cy="${y}" r="${r+13}" fill="rgba(255,255,255,.10)" stroke="#FFFFFF" stroke-width="2.5" stroke-dasharray="5 6"/>`;
+    g+=`<circle cx="${x}" cy="${y}" r="${r+rw/2}" fill="#262A45"/>`;
+    g+=`<path d="M${x} ${y-r} A${r} ${r} 0 0 0 ${x} ${y+r}" stroke="${ca}" stroke-width="${rw}" fill="none"/><path d="M${x} ${y-r} A${r} ${r} 0 0 1 ${x} ${y+r}" stroke="${cb}" stroke-width="${rw}" fill="none"/>`;
+    g+=`<circle cx="${x}" cy="${y}" r="${ri}" fill="#363B60"/>`;
+    g+=`<path d="${v.ph.ic}" transform="translate(${x-12*s} ${y-12*s}) scale(${s})" stroke="#FFFFFF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
+    if(isDone){ const bx=x+r*0.74, by=y-r*0.74; g+=`<circle cx="${bx}" cy="${by}" r="${narrow?11:14}" fill="#2BB673" stroke="#2D3150" stroke-width="3"/><path d="M${bx-5} ${by} l3.5 3.5 6.5-7" stroke="#FFFFFF" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`; }
+    if(riskFilter){
+      const rc = v.steps.filter(st=>st.risk.includes(riskFilter)).length;
+      if(rc){ const bx=x-r*0.74, by=y-r*0.74; g+=`<circle cx="${bx}" cy="${by}" r="${narrow?12:15}" fill="${RISKS[riskFilter].c}" stroke="#2D3150" stroke-width="3"/><text x="${bx}" y="${by+4.5}" text-anchor="middle" fill="#FFFFFF" font-size="${narrow?12:13}" font-weight="700" style="font-family:var(--f-num)">${rc}</text>`; }
+    }
+    const fs = narrow?13:15, ly = y+r+(narrow?26:32);
+    g+=`<text x="${x}" y="${ly}" text-anchor="middle" fill="#FFFFFF" font-size="${fs}" font-weight="700" letter-spacing=".5">${esc(txt[1])}</text>`;
+    g+=`<text x="${x}" y="${ly+fs+3}" text-anchor="middle" fill="#FFFFFF" font-size="${fs}" font-weight="700" letter-spacing=".5">${esc(txt[2])}</text>`;
+    g+=`<text x="${x}" y="${ly+2*fs+12}" text-anchor="middle" fill="#B8BDE0" font-size="${narrow?11.5:12.5}">${esc(t('doneCount',{d:v.done,t:v.steps.length}))}</text></g>`;
+  });
+  $('journeyMap').innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-label="${esc(t('pathTitle'))}">${g}</svg>`;
+}
+
+function renderPanel(vis, si){
+  const v = vis[si], ph = v.ph, txt = tPh(ph.i), w = tWa(ph.i);
+  const el = $('phasePanel');
+  el.style.borderTop = `5px solid ${ph.c[0]}`;
+  el.innerHTML = `<div class="panel-head"><span class="pnum" style="background:${ph.c[0]}">${si+1}</span>
+      <div><h2>${esc(txt[0])}</h2><span class="panel-meta">${esc(txt[3])} · ${esc(t('doneCount',{d:v.done,t:v.steps.length}))}</span></div>
+      <div class="pnav"><button class="btn" type="button" data-go="-1" ${si===0?'disabled':''}>${esc(t('prev'))}</button><button class="btn" type="button" data-go="1" ${si===vis.length-1?'disabled':''}>${esc(t('next'))}</button></div></div>
+    <div class="watch"><span class="watch-h">${esc(t('watchH'))}</span><p>${esc(w[0])}</p>
+      <ul class="ev">${w[1].map(e=>`<li>${esc(e[0])}<span class="src">${esc(e[1])}</span></li>`).join('')}</ul></div>
+    <div class="steps">${v.steps.map(s=>{ const st = tSt(s.id); return `
+        <details class="step ${checks[s.id]?'checked':''} ${riskFilter && !s.risk.includes(riskFilter)?'dim':''}" data-id="${s.id}">
+          <summary><input type="checkbox" id="ck-${s.id}" ${checks[s.id]?'checked':''} aria-label="${esc(t('markDone')+': '+st[0])}">
+            <div><div class="step-title">${esc(st[0])} ${s.cond?`<span class="tag-cond">${esc(t('yourPlan'))}</span>`:''}</div>
+            <div class="step-meta"><span class="num">${costTxt(s.cost)}</span><span class="num">${wkTxt(s.wk)}</span></div>
+            ${s.risk.length?`<div class="step-risks">${s.risk.map(riskChip).join('')}</div>`:''}</div>
+            <span class="chev" aria-hidden="true">▶</span></summary>
+          <div class="step-detail"><p>${esc(st[1])}</p><p class="who"><b>${esc(t('whoLbl'))}</b> ${esc(st[2])}</p></div>
+        </details>`; }).join('')}</div>`;
+}
+
+let VIS = [];
+function renderRoadmap(){
+  let total=0, done=0, lo=0, hi=0;
+  VIS = PHASES.filter(ph=>on(ph.cond)).map(ph=>{
+    const steps = ph.steps.filter(s=>on(s.cond));
+    const dn = steps.filter(s=>checks[s.id]).length;
+    total+=steps.length; done+=dn; steps.forEach(s=>{lo+=s.cost[0];hi+=s.cost[1];});
+    return {ph, steps, done:dn};
+  });
+  let si = VIS.findIndex(v=>v.ph.i===selected); if(si<0){ si=0; selected=VIS[0].ph.i; }
+  renderLegend(VIS); renderMap(VIS, si); renderPanel(VIS, si);
+  $('progBar').style.width = (total? done/total*100:0)+'%';
+  $('progText').textContent = t('progText',{d:done,t:total});
+  $('totCost').textContent = fmtK(Math.round(lo/1000)*1000)+'–'+fmtK(Math.round(hi/1000)*1000);
+  const ns = $('optNewSpace').checked, al = $('optAlcohol').checked;
+  $('totTime').textContent = t('months',{m: ns ? (al?'8–14':'7–12') : (al?'5–9':'4–8')});
+  $('totSteps').textContent = total;
+}
+function selectStop(i, focusMap){
+  if(!VIS[i]) return;
+  selected = VIS[i].ph.i; store.set('bet-sel', selected); renderRoadmap();
+  if(focusMap){ const nd=document.querySelector(`#journeyMap .node[data-i="${i}"]`); if(nd) nd.focus(); }
+  if(isNarrow()) $('phasePanel').scrollIntoView({block:'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+}
+$('journeyMap').addEventListener('click', e=>{ const nd=e.target.closest('.node'); if(nd) selectStop(+nd.dataset.i, true); });
+$('journeyMap').addEventListener('keydown', e=>{ const nd=e.target.closest('.node'); if(nd && (e.key==='Enter'||e.key===' ')){ e.preventDefault(); selectStop(+nd.dataset.i, true); } });
+$('phasePanel').addEventListener('click', e=>{
+  const b=e.target.closest('[data-go]');
+  if(b){ const cur = VIS.findIndex(v=>v.ph.i===selected); selectStop(cur + +b.dataset.go, false); return; }
+  if(!e.target.matches('summary input[type=checkbox]')) return;
+  const id = e.target.id.slice(3);
+  const open = [...document.querySelectorAll('details.step[open]')].map(d=>d.dataset.id);
+  setTimeout(()=>{
+    checks[id] = e.target.checked; store.set('bet-checks', checks);
+    renderRoadmap();
+    open.forEach(o=>{ const d=document.querySelector(`details[data-id="${o}"]`); if(d) d.open=true; });
+    const ck=$('ck-'+id); if(ck) ck.focus();
+  },0);
+});
+let wasNarrow = isNarrow();
+window.addEventListener('resize', ()=>{ if(isNarrow()!==wasNarrow){ wasNarrow=isNarrow(); renderRoadmap(); } });
+opts.forEach(o=>$(o).addEventListener('change', ()=>{ const s={}; opts.forEach(k=>s[k]=$(k).checked); store.set('bet-opts', s); renderRoadmap(); }));
+$('clearChecks').addEventListener('click', ()=>{ checks={}; store.set('bet-checks', checks); renderRoadmap(); });
+
+/* ================= CITY RESOURCES ================= */
+const CITY = 'https://berkeleyca.gov';
+const RES = {
+ sbdc:{n:'Small Business Development Center (SBDC)', u:'https://www.norcalsbdc.org'},
+ score:{n:'SCORE', u:'https://www.score.org'},
+ rlf:{n:'City of Berkeley Revolving Loan Fund', u:CITY},
+ aof:{n:'Accion Opportunity Fund', u:'https://aofund.org'},
+ sba:{n:'U.S. Small Business Administration (SBA)', u:'https://www.sba.gov'},
+ bcc:{n:'Berkeley City College', u:'https://www.berkeleycitycollege.edu'},
+ edd:{n:'California EDD', u:'https://edd.ca.gov'},
+ labor:{n:'City of Berkeley Labor Standards', u:CITY},
+ oed:{n:'City of Berkeley Office of Economic Development', u:CITY},
+ permit:{n:'City of Berkeley Permit Service Center', u:CITY},
+ envhealth:{n:'City of Berkeley Environmental Health', u:CITY},
+ finance:{n:'City of Berkeley Finance Department', u:CITY},
+ c311:{n:'Berkeley 311', u:CITY},
+ cdtfa:{n:'CDTFA', u:'https://www.cdtfa.ca.gov'},
+ sos:{n:'California Secretary of State (bizfile)', u:'https://bizfileonline.sos.ca.gov'},
+ dib:{n:'Discovered in Berkeley', u:CITY},
+ visitb:{n:'Visit Berkeley', u:'https://www.visitberkeley.com'},
+ chamber:{n:'Berkeley Chamber of Commerce', u:'https://berkeleychamber.com'},
+ districts:{n:'Commercial district associations', u:CITY},
+ legacy:{n:'Legacy Business Program', u:CITY}
+};
+const RECS = [
+ {res:['tool','sbdc','score','rlf','aof','sba']},
+ {res:['bcc','edd','labor','sbdc']},
+ {res:['oed','permit','envhealth','finance','c311','cdtfa','sos']},
+ {res:['dib','visitb','chamber','districts']},
+ {res:['legacy','oed','sbdc','districts']}
+];
+function renderResources(){
+  $('recs').innerHTML = RECS.map((rec,i)=>{ const tx = tRc(i); return `<div class="block">
+    <div class="rec-head"><span class="rec-num">${i+1}</span><div><h2>${esc(tx[0])}</h2><p class="rec-why"><b>${esc(t('recWhy'))}:</b> ${esc(tx[1])}</p></div></div>
+    <div class="res-grid">${rec.res.map(id=>{
+      if(id==='tool') return `<div class="res tool"><h3>${esc(t('toolName'))}</h3><p>${esc(t('toolWhat'))}</p><a href="#margins">${esc(t('toolLink'))} →</a></div>`;
+      const r = RES[id], isCity = r.u===CITY;
+      return `<div class="res"><h3 lang="en">${esc(r.n)}</h3><p>${esc(tRs(id))}</p><a href="${r.u}" target="_blank" rel="noopener">${esc(isCity?t('cityLink'):t('visit'))} ↗</a></div>`;
+    }).join('')}</div></div>`; }).join('');
+}
+
+/* ================= BOOT ================= */
+function renderEverything(){ applyStatic(); buildDishes(); renderCalc(); renderRoadmap(); renderResources(); }
+const startLang = store.get('bet-lang');
+if(startLang && startLang!=='en' && LANGS.some(l=>l[0]===startLang)) { renderEverything(); setLang(startLang, true); }
+else renderEverything();
+})();
+</script>
